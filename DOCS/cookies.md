@@ -20,7 +20,7 @@ The plugin picks defaults from the WordPress environment type, then adjusts them
 
 <div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Environment</th><th scope="col">Secure</th><th scope="col">SameSite</th><th scope="col">Path</th></tr></thead><tbody><tr><td>production</td><td>Always on.</td><td>Strict, or None when the request comes from a different site and the site is on HTTPS.</td><td><code>/wp-json/</code> with pretty permalinks; the home path with plain permalinks.</td></tr><tr><td>development (<code>local</code>)</td><td>On when WordPress detects HTTPS (<code>is_ssl()</code>).</td><td>Lax, or None in the same cross-site HTTPS case.</td><td><code>/</code></td></tr><tr><td>staging</td><td>Always on.</td><td>Lax, or None in the same cross-site HTTPS case.</td><td><code>/</code></td></tr></tbody></table></div>
 
-`SameSite=None` is never sent without `Secure`: on plain HTTP it becomes `Lax`.
+`SameSite=None` is never sent without `Secure`. When `Secure` is false, `None` is rewritten to `Lax`, including on localhost HTTP. If `Secure` is forced on, `None; Secure` is sent as is, and browsers drop it on non-localhost HTTP.
 
 <p class="src"><span>Source</span> <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-jwt-cookie-config.php#L69-L113">environment defaults</a>, <a href="https://github.com/juanma-wp/wp-rest-auth-toolkit/blob/v1.3.0/src/Http/CookieConfig.php#L178-L209">SameSite and Secure rules</a>, <a href="https://github.com/juanma-wp/wp-rest-auth-toolkit/blob/v1.3.0/src/Http/CookieConfig.php#L696-L710">None and Secure pairing</a></p>
 
@@ -104,7 +104,7 @@ Settings are applied in this order, and later steps win:
 3.  The `jwt_auth_cookie_config` filter, then one filter per field, `jwt_auth_cookie_<field>`.
 4.  The `juanma_jwt_auth_pro_cookie_samesite` filter, which changes the final `SameSite`.
 
-After that, `SameSite=None` is paired with `Secure` again, so an override cannot produce a cookie that browsers reject for that reason. Filters are listed on [Hooks and filters](/docs/hooks/).
+After that, `SameSite=None` is paired with `Secure` again. The rewrite to `Lax` happens only when `Secure` is false. Forcing `Secure` on leaves `None; Secure` in place, including over HTTP. Filters are listed on [Hooks and filters](/docs/hooks/).
 
 ````jwt-example {"id":"cookie-const","title":"wp-config.php"}
 // example: keep the cookie on one path and SameSite=Lax

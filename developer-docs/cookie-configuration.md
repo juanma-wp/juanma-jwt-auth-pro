@@ -183,7 +183,7 @@ define('JWT_AUTH_COOKIE_DOMAIN', '');
 define('JWT_AUTH_COOKIE_PATH', '/');
 ```
 
-`SameSite=None` on plain HTTP is rewritten to `Lax`. A cross-site SPA cannot store the refresh cookie over HTTP.
+When `Secure` is false, `None` is rewritten to `Lax` (on HTTP, including localhost). If `Secure` is forced on, `None; Secure` is sent as is, and browsers drop it on non-localhost HTTP. A cross-site SPA cannot store the refresh cookie over HTTP.
 
 ### Plain permalinks
 
@@ -195,7 +195,7 @@ Use the subdirectory home path when WordPress is not installed at the domain roo
 
 ## Validation the cookie actually follows
 
-1. `SameSite=None` requires `Secure`. On HTTP, `None` becomes `Lax`.
+1. When `Secure` is false, `None` is rewritten to `Lax` (on HTTP, including localhost). If `Secure` is forced on, `None; Secure` is sent as is, and browsers drop it on non-localhost HTTP.
 2. `SameSite` must be `Strict`, `Lax`, or `None`. Anything else becomes `Lax`.
 3. The cookie name is `wp_jwt_refresh_token`. It is not taken from configuration, and it does not fall back to `auth_session` or `jwtauth_session`.
 4. Cookie expiry is the refresh-token lifetime, not a separate cookie lifetime.
