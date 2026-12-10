@@ -36,7 +36,7 @@ class SessionPolicyTest extends TestCase {
 	 * Load the policy once.
 	 */
 	public static function setUpBeforeClass(): void {
-		require_once dirname( __DIR__, 2 ) . '/plugin/juanma-jwt-auth-pro/includes/class-jwt-session-policy.php';
+		require_once jmjap_tests_plugin_file( 'includes/class-jwt-session-policy.php' );
 	}
 
 	/**

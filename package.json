@@ -1,6 +1,6 @@
 {
   "name": "juanma-jwt-auth-pro",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "Simple, secure JWT authentication for WordPress REST API",
   "private": true,
   "scripts": {
@@ -18,7 +18,7 @@
     "composer:update": "wp-env run tests-cli --env-cwd=wp-content/plugins/juanma-jwt-auth-pro bash -lc 'composer update --no-interaction --prefer-dist'",
     "test:setup": "wp-env run tests-cli bash -c 'wp plugin activate juanma-jwt-auth-pro 2>/dev/null || true'",
     "test": "npm run test:setup && npm run test:unit && npm run test:integration && npm run test:behat",
-    "test:unit": "npm run test:setup && wp-env run tests-cli --env-cwd=wp-content/plugins/juanma-jwt-auth-pro vendor-dev/bin/phpunit --testsuite=unit --testdox",
+    "test:unit": "wp-env run tests-cli --env-cwd=wp-content/plugins/juanma-jwt-auth-pro vendor-dev/bin/phpunit -c phpunit-unit.xml --testdox",
     "test:integration": "npm run test:setup && wp-env run tests-cli --env-cwd=wp-content/plugins/juanma-jwt-auth-pro vendor-dev/bin/phpunit --testsuite=integration --testdox",
     "test:behat": "npm run test:setup && composer run behat",
     "test:behat:verbose": "npm run test:setup && vendor/bin/behat --verbose",

@@ -4,7 +4,7 @@ Donate link: https://github.com/juanma-wp/jwt-auth-pro-wp-rest-api
 Tags: jwt, authentication, rest-api, security, tokens
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 1.3.1
+Stable tag: 1.4.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -115,7 +115,7 @@ Changing a password revokes all of that user's sessions, including their access 
 
 == Changelog ==
 
-= Unreleased =
+= 1.4.0 =
 * Revoking every session of a user (Sessions screen, user profile, `DELETE /jwt/v1/sessions`, or a password change) also invalidates the access tokens issued to that user before then. They return 401 `token_revoked` instead of working until they expire. Revoking a single session or calling `/jwt/v1/logout` is unchanged. Return false from `juanma_jwt_auth_pro_revoke_access_tokens` to keep the previous behavior.
 
 = 1.3.1 =
@@ -143,6 +143,9 @@ Changing a password revokes all of that user's sessions, including their access 
 * IP and User Agent metadata for enhanced security
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+Revoking all sessions or changing a password also invalidates previously issued access tokens by default. Affected clients must sign in again.
 
 = 1.3.1 =
 Application passwords are no longer accepted at /jwt/v1/token, so use the account password. Basic Auth with application passwords on other routes is unchanged.
