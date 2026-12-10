@@ -46,6 +46,13 @@ $wpdb->delete(
 	array( '%s' )
 );
 
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+$wpdb->delete(
+	$wpdb->usermeta,
+	array( 'meta_key' => 'jmjap_token_generation' ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+	array( '%s' )
+);
+
 // Clear any scheduled cron jobs.
 wp_clear_scheduled_hook( 'jwt_auth_pro_clean_expired_tokens' );
 

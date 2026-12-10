@@ -3,7 +3,8 @@
  * Admin, profile, and REST controls for JWT refresh sessions.
  *
  * Revoking a session invalidates its refresh token. An access token that
- * was already issued stays valid until it expires.
+ * was already issued stays valid until it expires, unless every session of
+ * that user is revoked.
  *
  * @package JM_JWTAuthPro
  */
@@ -272,7 +273,7 @@ class JuanMa_JWT_Sessions {
 	 */
 	private static function render_help(): void {
 		echo '<p class="description">';
-		echo esc_html__( 'Revoking a session invalidates its refresh token, so the next call to /jwt/v1/refresh returns 401. An access token that was already issued stays valid until it expires. Last use is not recorded.', 'juanma-jwt-auth-pro' );
+		echo esc_html__( 'Revoking a session invalidates its refresh token, so the next call to /jwt/v1/refresh returns 401. An access token that was already issued stays valid until it expires. Revoking every session of a user, or changing their password, also invalidates that user\'s access tokens at once. Last use is not recorded.', 'juanma-jwt-auth-pro' );
 		echo '</p>';
 	}
 

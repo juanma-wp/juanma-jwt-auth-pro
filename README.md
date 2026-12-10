@@ -39,7 +39,7 @@ The browser calls `jwt/v1` over HTTPS. On the WordPress server, the plugin uses 
 ## Features
 
 - Short-lived JWT access tokens (HS256, 1 h default) + refresh tokens in HTTP-only cookies
-- Refresh token rotation and revocation. **Settings → JuanMa JWT Auth Pro → Sessions** lists active refresh sessions (user, created, expiry, IP, user agent) and can revoke one, all for a user, or a bulk selection. Last use is not stored. Revoking makes `/jwt/v1/refresh` return 401; an already issued access token stays valid until it expires. A password change revokes that user's refresh sessions unless `juanma_jwt_auth_pro_revoke_sessions_on_password_change` returns false.
+- Refresh token rotation and revocation. **Settings → JuanMa JWT Auth Pro → Sessions** lists active refresh sessions (user, created, expiry, IP, user agent) and can revoke one, all for a user, or a bulk selection. Last use is not stored. Revoking makes `/jwt/v1/refresh` return 401; an already issued access token stays valid until it expires. Revoking all of a user's sessions also invalidates that user's access tokens at once (`juanma_jwt_auth_pro_revoke_access_tokens` turns this off). A password change revokes all of that user's sessions unless `juanma_jwt_auth_pro_revoke_sessions_on_password_change` returns false.
 - Configurable CORS allow-list for cross-origin frontends
 - Settings page in **Settings → JuanMa JWT Auth Pro**, or via `wp-config.php` constants
 
