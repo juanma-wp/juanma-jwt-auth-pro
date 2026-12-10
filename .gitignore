@@ -52,4 +52,5 @@ plugin/juanma-jwt-auth-pro/vendor-dev/
 plugin/juanma-jwt-auth-pro/vendor-prefixed/
 plugin/juanma-jwt-auth-pro/bin/strauss.phar
 plugin/juanma-jwt-auth-pro/phpunit.xml
+plugin/juanma-jwt-auth-pro/phpunit-unit.xml
 plugin/juanma-jwt-auth-pro/tests/
