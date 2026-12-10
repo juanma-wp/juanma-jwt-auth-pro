@@ -98,9 +98,11 @@ Open **Settings → JuanMa JWT Auth Pro → Sessions**. That screen requires `ma
 
 On a user's own profile, that user can revoke their sessions. An account with `edit_users` can revoke another user's sessions from the user-edit screen. A subscriber cannot revoke someone else's session.
 
-Revoking invalidates the refresh token, so the next `POST /jwt/v1/refresh` returns 401. An access token that was already issued stays valid until it expires (one hour by default).
+Revoking one session invalidates its refresh token, so the next `POST /jwt/v1/refresh` returns 401. An access token that was already issued stays valid until it expires (one hour by default).
 
-Changing a password revokes that user's refresh sessions. Return false from `juanma_jwt_auth_pro_revoke_sessions_on_password_change` to keep them.
+Revoking every session of a user also invalidates the access tokens issued to that user before then: their next request returns 401 `token_revoked`. Return false from `juanma_jwt_auth_pro_revoke_access_tokens` to keep those access tokens valid until they expire.
+
+Changing a password revokes all of that user's sessions, including their access tokens. Return false from `juanma_jwt_auth_pro_revoke_sessions_on_password_change` to keep them.
 
 `GET` and `DELETE /jwt/v1/sessions`, and `DELETE /jwt/v1/sessions/<id>`, do the same for the current user. Listing or deleting another user's sessions requires an administrator (`manage_options` to list everyone, `edit_users` to revoke).
 
@@ -112,6 +114,9 @@ Changing a password revokes that user's refresh sessions. Return false from `jua
 4. CORS configuration
 
 == Changelog ==
+
+= Unreleased =
+* Revoking every session of a user (Sessions screen, user profile, `DELETE /jwt/v1/sessions`, or a password change) also invalidates the access tokens issued to that user before then. They return 401 `token_revoked` instead of working until they expire. Revoking a single session or calling `/jwt/v1/logout` is unchanged. Return false from `juanma_jwt_auth_pro_revoke_access_tokens` to keep the previous behavior.
 
 = 1.3.1 =
 * `POST /jwt/v1/token` accepts only the account password (username or email). An application password is rejected with 403 invalid_credentials, including on a REST request where core would otherwise allow it. Application passwords still work for other WordPress requests, including REST Basic Auth. Clients that send an application password to this endpoint need to send the account password instead.

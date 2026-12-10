@@ -518,6 +518,35 @@ if ( ! function_exists( 'delete_option' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_user_meta' ) ) {
+	/**
+	 * @param int    $user_id User ID.
+	 * @param string $key     Meta key.
+	 * @param bool   $single  Return a single value.
+	 * @return mixed
+	 */
+	function get_user_meta( $user_id, $key = '', $single = false ) {
+		$value = $GLOBALS['jmjap_test_user_meta'][ (int) $user_id ][ $key ] ?? null;
+		if ( null === $value ) {
+			return $single ? '' : array();
+		}
+		return $single ? $value : array( $value );
+	}
+}
+
+if ( ! function_exists( 'update_user_meta' ) ) {
+	/**
+	 * @param int    $user_id User ID.
+	 * @param string $key     Meta key.
+	 * @param mixed  $value   Meta value.
+	 * @return bool
+	 */
+	function update_user_meta( $user_id, $key, $value ) {
+		$GLOBALS['jmjap_test_user_meta'][ (int) $user_id ][ $key ] = $value;
+		return true;
+	}
+}
+
 if ( ! function_exists( 'delete_transient' ) ) {
 	/**
 	 * @param string $transient Transient name.

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Revoking every session of a user also invalidates the access tokens issued to that user before then. This covers the Sessions screen, the user profile, `DELETE /jwt/v1/sessions`, and a password change. Those tokens get 401 `token_revoked` instead of working until they expire. The user's next login works normally. Revoking a single session and `POST /jwt/v1/logout` are unchanged: the access token stays valid until it expires.
+- Access tokens carry a `tgen` claim, a random value stored in user meta (`jmjap_token_generation`) that changes on each full revocation. The value is set the first time a user's sessions are revoked or their password is set, which includes creating the user. Tokens issued before updating have no claim and stay valid until that user's first revocation, so updating does not log anyone out. The check reads user meta that WordPress already loads with the user, so it adds no database query.
+- Return false from `juanma_jwt_auth_pro_revoke_access_tokens` (arguments: `$revoke`, `$user_id`) to keep the previous behavior.
+
 ## [1.3.1] - 2026-12-09
 
 ### Changed

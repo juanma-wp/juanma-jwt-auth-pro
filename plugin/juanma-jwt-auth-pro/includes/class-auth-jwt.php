@@ -42,6 +42,19 @@ class JuanMa_JWT_Auth_Pro {
 	private const REST_NAMESPACE = 'jwt/v1';
 
 	/**
+	 * User meta holding the current token generation.
+	 *
+	 * Revoking all of a user's sessions replaces it, so access tokens issued
+	 * before then stop working. Empty until the first revocation.
+	 */
+	const TOKEN_GENERATION_META = 'jmjap_token_generation';
+
+	/**
+	 * Access-token claim that carries the token generation.
+	 */
+	const TOKEN_GENERATION_CLAIM = 'tgen';
+
+	/**
 	 * Runs after filters that enable application passwords because REST_REQUEST is set.
 	 */
 	private const APPLICATION_PASSWORD_BLOCK_PRIORITY = PHP_INT_MAX;
@@ -164,6 +177,11 @@ class JuanMa_JWT_Auth_Pro {
 		);
 		if ( ! empty( $extra_claims ) ) {
 			$claims = array_merge( $claims, $extra_claims );
+		}
+		unset( $claims[ self::TOKEN_GENERATION_CLAIM ] );
+		$generation = $this->token_generation( $user_id );
+		if ( '' !== $generation ) {
+			$claims[ self::TOKEN_GENERATION_CLAIM ] = $generation;
 		}
 		return wp_auth_jwt_encode( $claims, $secret );
 	}
@@ -493,6 +511,17 @@ class JuanMa_JWT_Auth_Pro {
 			);
 		}
 
+		$claimed = isset( $payload[ self::TOKEN_GENERATION_CLAIM ] ) && is_string( $payload[ self::TOKEN_GENERATION_CLAIM ] )
+			? $payload[ self::TOKEN_GENERATION_CLAIM ]
+			: '';
+		if ( ! hash_equals( $this->token_generation( (int) $user->ID ), $claimed ) ) {
+			return new WP_Error(
+				'token_revoked',
+				'Token has been revoked',
+				array( 'status' => 401 )
+			);
+		}
+
 		wp_set_current_user( $user->ID );
 		return $user;
 	}
@@ -669,15 +698,35 @@ class JuanMa_JWT_Auth_Pro {
 	}
 
 	/**
-	 * Invalidate every refresh session for a user.
+	 * Invalidate every refresh session for a user, and the access tokens issued before now.
 	 *
 	 * @param int $user_id Owner.
 	 */
 	public function revoke_all_sessions( int $user_id ): bool {
+		/**
+		 * Whether revoking all of a user's sessions also invalidates their access tokens.
+		 *
+		 * @param bool $revoke  Default true.
+		 * @param int  $user_id User whose sessions are revoked.
+		 */
+		if ( $user_id > 0 && apply_filters( 'juanma_jwt_auth_pro_revoke_access_tokens', true, $user_id ) ) {
+			update_user_meta( $user_id, self::TOKEN_GENERATION_META, wp_auth_jwt_generate_token( 16 ) );
+		}
 		if ( ! $this->refresh_token_manager ) {
 			return false;
 		}
 		return $this->refresh_token_manager->revokeAllUserTokens( $user_id );
+	}
+
+	/**
+	 * Current token generation for a user, or an empty string before the first revocation.
+	 *
+	 * @param int $user_id User ID.
+	 * @return string Token generation.
+	 */
+	private function token_generation( int $user_id ): string {
+		$generation = get_user_meta( $user_id, self::TOKEN_GENERATION_META, true );
+		return is_string( $generation ) ? $generation : '';
 	}
 
 	/**
