@@ -99,15 +99,3 @@ Each successful **POST /token** creates a refresh-token session. To inspect its 
 The table stores a hash in `token_hash`, not the refresh token from the HTTP-only cookie. Useful columns include `user_id`, `issued_at`, `expires_at`, `user_agent`, `ip_address` and `is_revoked`. These records belong to this local demo site; they do not come from or change your own WordPress database. See [Sessions](/docs/sessions/) for the plugin’s session screen and REST routes.
 
 </section>
-
-<section>
-
-<a id="playground-alternative"></a>
-
-## Use the browser-only Playground alternative
-
-Playground is useful for a fast API walkthrough, but it emulates the PHP server in the browser. Its runtime manages cookies separately from the browser’s normal cookie storage, so **Application → Cookies** may not show the refresh cookie as it would on a regular site. Use WordPress Studio for the cookie inspection steps above.
-
-Playground’s Terminal runs PHP snippets or WP-CLI commands; it is not a Bash shell, so it cannot run `curl`. Studio’s **Open in → Terminal** opens a system terminal if you want to make HTTP requests with `curl` against your local site.
-
-</section>
