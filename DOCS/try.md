@@ -62,6 +62,22 @@ For other errors, see [Errors](/docs/errors/). For the cookie and browser rules,
 
 <section>
 
+<a id="inspect-session-records"></a>
+
+## Inspect session records in the database
+
+Each successful **POST /token** creates a refresh-token session. To inspect its database row:
+
+1. In the Playground, open **Database** from the toolbar at the bottom of the screen.
+2. Open the table named `wp_jwt_refresh_tokens`. If the WordPress table prefix is different, look for a table ending in `_jwt_refresh_tokens`.
+3. Find the newest row for the demo user. An active session has `is_revoked` set to `0`; after **POST /logout**, that row is marked `1`. A refresh rotates the token: it revokes the old row and creates a new one.
+
+The table stores a hash in `token_hash`, not the refresh token from the HTTP-only cookie. Useful columns include `user_id`, `issued_at`, `expires_at`, `user_agent`, `ip_address` and `is_revoked`. These records are for the temporary Playground site; they do not come from or change your own WordPress database. See [Sessions](/docs/sessions/) for the plugin’s session screen and REST routes.
+
+</section>
+
+<section>
+
 <a id="about-playground-terminal"></a>
 
 ## About the Playground Terminal
