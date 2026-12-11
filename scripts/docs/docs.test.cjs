@@ -306,3 +306,18 @@ test('every search entry points at a generated page and a real anchor', t => {
     assert.ok(!/Read the guide →|Skip to content/.test(entry.text), `${entry.url}: navigation text indexed`);
   }
 });
+test('the site navigation holds only destinations, Search among them', t => {
+  const domino = require('@mixmark-io/domino');
+  const dir = temporary(t);
+  build(dir);
+  for (const { relative, contents } of filesFrom(dir).filter(file => file.relative.endsWith('.html'))) {
+    const document = domino.createWindow(contents.toString('utf8')).document;
+    const links = [...document.querySelectorAll('.site-nav a')].filter(link => !link.href.includes('wordpress.org'));
+    assert.deepEqual(links.map(link => link.getAttribute('href')), ['/docs/', '/blog/', '/search/'], `${relative}: unexpected site navigation`);
+    const search = links[2];
+    assert.ok(search.classList.contains('btn') && search.querySelector('svg'), `${relative}: Search is not the icon button`);
+    assert.equal(search.getAttribute('aria-current'), relative === 'search/index.html' ? 'page' : null, relative);
+    const footer = [...document.querySelectorAll('footer a')].map(link => link.getAttribute('href'));
+    assert.ok(footer.includes('/search/') && footer.includes('/#faq'), `${relative}: Search and FAQ belong in the footer`);
+  }
+});
