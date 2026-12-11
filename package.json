@@ -1,6 +1,6 @@
 {
   "name": "juanma-jwt-auth-pro",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Simple, secure JWT authentication for WordPress REST API",
   "private": true,
   "scripts": {
