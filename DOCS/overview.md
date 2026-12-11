@@ -1,8 +1,8 @@
 <section>
 
-## Try it without installing WordPress
+## Try it in WordPress Studio
 
-Open the preconfigured [Playground demo](/docs/try/). It starts a separate WordPress site in your browser with the plugin, a signing secret and a test account already set up. You can make your first login request from the interactive API docs.
+Open the preconfigured [WordPress Studio demo](/docs/try/). It creates a local WordPress site with the plugin, a signing secret and a test account already set up. Use the linked guide to make a login request and inspect the refresh cookie in your browser. Studio is free and does not require a WordPress.com account. A [browser-only Playground demo](/docs/try/#playground-alternative) is also available for a quick API walkthrough.
 
 </section>
 
@@ -43,7 +43,7 @@ Revoking one session stops it from being refreshed, and an access token already 
 
 ## Where to look
 
-*   [**Try it in Playground**](/docs/try/) Open a ready-to-use WordPress sandbox and call the API.
+*   [**Try it in WordPress Studio**](/docs/try/) Create a ready-to-use local site, call the API and inspect its refresh cookie.
 *   [**Quick start**](/docs/quick-start/) Install, set the secret, make the first calls.
 *   [**Endpoints**](/docs/endpoints/) Every route, with request, response and errors.
 *   [**Credentials**](/docs/credentials/) Which passwords `/token` accepts.

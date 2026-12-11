@@ -5,7 +5,7 @@ This directory is the source of the public website documentation. Edit the Markd
 ## Website pages
 
 - [Overview](overview.md)
-- [Try it in Playground](try.md)
+- [Try it in WordPress Studio](try.md)
 - [Quick start](quick-start.md)
 - [Endpoints](endpoints.md)
 - [Credentials](credentials.md)
