@@ -1,14 +1,18 @@
 <section>
 
-<a id="playground"></a>
+<a id="wordpress-studio"></a>
 
-## Try JWT Auth Pro in Playground
+## Try JWT Auth Pro in WordPress Studio
 
-This separate WordPress site opens in your browser with JWT Auth Pro installed, a signing secret configured and a test account ready. You do not need a WordPress host, local setup or a real account, and the demo does not touch your own site.
+Create a local WordPress site with the plugin, a signing secret and a demo account already set up. Use this demo to see the real API response and refresh cookie in your browser. WordPress Studio is free; you do not need a hosting plan or a WordPress.com account.
 
-<p><a class="btn" href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/juanma-wp/juanma-jwt-auth-pro/main/assets/blueprints/blueprint.json" target="_blank" rel="noopener">Open the Playground demo ↗</a></p>
+<p><a class="btn" href="https://wp.com/open?deep_link=add-site%3Fblueprint_url%3Dhttps%253A%252F%252Fraw.githubusercontent.com%252Fjuanma-wp%252Fjuanma-jwt-auth-pro%252Fmain%252Fassets%252Fblueprints%252Fblueprint.json" target="_blank" rel="noopener">Open in WordPress Studio ↗</a></p>
 
-The blueprint installs the latest version published in the [WordPress.org plugin directory](https://wordpress.org/plugins/juanma-jwt-auth-pro/). It does not install code that is only on a Git branch or in an unreleased change. Playground may autosave the site in this browser; choose **New Playground** in its bottom toolbar for a clean copy. Use the demo password below only in Playground.
+<p>Requires <a href="https://wordpress.studio/app/">WordPress Studio</a> installed on your computer. The link opens Studio’s **Add site** dialog with the demo Blueprint selected. Choose **Add site** to create your copy. Studio installs the latest plugin version published in the <a href="https://wordpress.org/plugins/juanma-jwt-auth-pro/">WordPress.org directory</a>; it does not install unreleased Git changes.</p>
+
+<p>Studio uses HTTP for a default <code>localhost</code> site. The refresh cookie is still HTTP-only there, but it will not have the <code>Secure</code> attribute. To check that production-style attribute too, turn on HTTPS for the site: open the site menu → <strong>Settings</strong> → <strong>Local domain</strong>, enable <strong>Use custom domain</strong>, keep or enter a name ending in <code>.local</code>, turn on <strong>Enable HTTPS</strong>, and save. Studio may ask for your computer password and to trust its local certificate once. See <a href="https://wordpress.studio/docs/ssl-in-studio/">Studio’s HTTPS setup</a>.</p>
+
+<p>Want to try it without installing an app? <a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/juanma-wp/juanma-jwt-auth-pro/main/assets/blueprints/blueprint.json" target="_blank" rel="noopener">Open the Playground demo</a>. Playground runs PHP in WebAssembly and keeps cookies in its own runtime, so use Studio when you want to inspect browser cookie behavior.</p>
 
 </section>
 
@@ -16,18 +20,19 @@ The blueprint installs the latest version published in the [WordPress.org plugin
 
 <a id="get-an-access-token"></a>
 
-## Get an access token
+## Get an access token and refresh cookie
 
-1. Open the Playground demo. It signs you in to WordPress and opens **JuanMa JWT Auth Pro → API Documentation**. If it opens another screen, choose that tab in the plugin settings.
-2. Expand **POST /token**. If the request editor is not already open, choose **Try it out**.
-3. Replace the sample username and password with the test account:
+1. In Studio, wait for the site to finish creating. Open its site menu and choose **Open in → WordPress admin**. Studio opens the dashboard in your browser and signs you in.
+2. In the dashboard, open **Settings → JuanMa JWT Auth Pro → API Documentation**.
+3. Expand **POST /token** and choose **Try it out** if needed.
+4. Use the demo account:
 
    * Username: `playground-demo`
    * Password: `playground-demo`
 
-4. Choose **Execute**.
+5. Choose **Execute**.
 
-The response should be `200` and its JSON body should contain `data.access_token`. The browser stores the refresh token in an HTTP-only cookie; JavaScript and the page cannot read it.
+The actual response should be `200` and its JSON should contain `data.access_token`. In your browser’s developer tools, the request should also show a `Set-Cookie` response header. In **Application → Cookies**, select the local site and look for `wp_jwt_refresh_token`; the browser should mark it **HttpOnly**. On the HTTPS `.local` site, it should also be **Secure**. The cookie value is intentionally unavailable to page JavaScript.
 
 </section>
 
@@ -35,11 +40,11 @@ The response should be `200` and its JSON body should contain `data.access_token
 
 <a id="verify-the-token"></a>
 
-## Verify the token
+## Verify the access token
 
-1. Copy `data.access_token` from the login response.
+1. Copy `data.access_token` from the actual response body in the request’s **Response** tab.
 2. Choose **Authorize** and paste the token into the Bearer authentication field.
-3. Expand **GET /verify**. If the request editor is not already open, choose **Try it out**, then choose **Execute**.
+3. Expand **GET /verify**, choose **Try it out** if needed, then choose **Execute**.
 
 The response should be `200` with `data.valid: true` and the `playground-demo` user. This confirms the access token works on an authenticated REST route.
 
@@ -51,12 +56,12 @@ The response should be `200` with `data.valid: true` and the `playground-demo` u
 
 ## Try refresh and logout
 
-The API Documentation page and the API are on the same Playground site, so the browser sends the refresh cookie on these requests.
+The API Documentation page and the API share the local WordPress site, so the browser sends its refresh cookie on these requests.
 
 * **POST /refresh** takes no body. Execute it to get a new access token; the refresh cookie is rotated.
 * **POST /logout** takes no body. Execute it to revoke the refresh token and clear the cookie. A later refresh request should return `401 invalid_refresh_token`.
 
-For other errors, see [Errors](/docs/errors/). For the cookie and browser rules, see [Cookies](/docs/cookies/).
+For other errors, see [Errors](/docs/errors/). For cookie attributes and browser behavior, see [Cookies](/docs/cookies/).
 
 </section>
 
@@ -66,24 +71,25 @@ For other errors, see [Errors](/docs/errors/). For the cookie and browser rules,
 
 ## Inspect session records in the database
 
-Each successful **POST /token** creates a refresh-token session. To inspect its database row:
+Each successful **POST /token** creates a refresh-token session. To inspect its database row in Studio:
 
-1. In the Playground, open **Database** from the toolbar at the bottom of the screen.
-2. Open the table named `wp_jwt_refresh_tokens`. If the WordPress table prefix is different, look for a table ending in `_jwt_refresh_tokens`.
-3. Find the newest row for the demo user. An active session has `is_revoked` set to `0`; after **POST /logout**, that row is marked `1`. A refresh rotates the token: it revokes the old row and creates a new one.
+1. Return to the WordPress Studio window.
+2. Open the site menu and choose **Tools → Database** (or add a **Database** tab in the preview).
+3. Open `wp_jwt_refresh_tokens`. If the WordPress table prefix differs, look for a table ending in `_jwt_refresh_tokens`.
+4. Find the newest row for the demo user. An active session has `is_revoked` set to `0`; after **POST /logout**, that row is marked `1`. A refresh rotates the token: it revokes the old row and creates a new one.
 
-The table stores a hash in `token_hash`, not the refresh token from the HTTP-only cookie. Useful columns include `user_id`, `issued_at`, `expires_at`, `user_agent`, `ip_address` and `is_revoked`. These records are for the temporary Playground site; they do not come from or change your own WordPress database. See [Sessions](/docs/sessions/) for the plugin’s session screen and REST routes.
+The table stores a hash in `token_hash`, not the refresh token from the HTTP-only cookie. Useful columns include `user_id`, `issued_at`, `expires_at`, `user_agent`, `ip_address` and `is_revoked`. These records belong to this local demo site; they do not come from or change your own WordPress database. See [Sessions](/docs/sessions/) for the plugin’s session screen and REST routes.
 
 </section>
 
 <section>
 
-<a id="about-playground-terminal"></a>
+<a id="playground-alternative"></a>
 
-## About the Playground Terminal
+## Use the browser-only Playground alternative
 
-The Terminal in the Playground tools can run PHP snippets or WP-CLI commands; it is not a Bash shell, so you cannot paste a `curl -X POST …` command there. Use **Try it out** above for the first HTTP requests. It sends requests from the same site and lets the browser handle the refresh cookie.
+Playground is useful for a fast API walkthrough, but it emulates the PHP server in the browser. Its runtime manages cookies separately from the browser’s normal cookie storage, so **Application → Cookies** may not show the refresh cookie as it would on a regular site. Use WordPress Studio for the cookie inspection steps above.
 
-If you want to run the [curl quick start](/docs/quick-start/#calls), use a shell on a WordPress site you control. The Playground site runs in your browser, so its temporary URL is not a replacement for a normal locally hosted or public WordPress site.
+Playground’s Terminal runs PHP snippets or WP-CLI commands; it is not a Bash shell, so it cannot run `curl`. Studio’s **Open in → Terminal** opens a system terminal if you want to make HTTP requests with `curl` against your local site.
 
 </section>

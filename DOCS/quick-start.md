@@ -6,7 +6,7 @@
 
 Install and activate the plugin from the [WordPress.org plugin directory](https://wordpress.org/plugins/juanma-jwt-auth-pro/), or copy `plugin/juanma-jwt-auth-pro/` from the [GitHub repository](https://github.com/juanma-wp/juanma-jwt-auth-pro) into `wp-content/plugins/`.
 
-To try it without installing WordPress, use the [Playground demo](/docs/try/). For a local site, follow the [WordPress Studio](/blog/jwt-auth-pro-with-wordpress-studio/) or [wp-env](/blog/jwt-auth-pro-with-wp-env/) guide.
+To try it on a preconfigured local site, use the [WordPress Studio demo](/docs/try/). It includes a test user and signing secret. For a browser-only API walkthrough, use the [Playground alternative](/docs/try/#playground-alternative). To configure your own environment, follow the [WordPress Studio](/blog/jwt-auth-pro-with-wordpress-studio/) or [wp-env](/blog/jwt-auth-pro-with-wp-env/) guide.
 
 </section>
 
