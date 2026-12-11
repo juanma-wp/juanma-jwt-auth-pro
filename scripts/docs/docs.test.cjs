@@ -315,7 +315,7 @@ test('the site navigation holds only destinations, Search among them', t => {
     const links = [...document.querySelectorAll('.site-nav a')].filter(link => !link.href.includes('wordpress.org'));
     assert.deepEqual(links.map(link => link.getAttribute('href')), ['/docs/', '/blog/', '/search/'], `${relative}: unexpected site navigation`);
     const search = links[2];
-    assert.ok(search.classList.contains('btn') && search.querySelector('svg'), `${relative}: Search is not the icon button`);
+    assert.ok(!search.classList.contains('btn') && search.querySelector('svg'), `${relative}: Search should be a text link with a search icon`);
     assert.equal(search.getAttribute('aria-current'), relative === 'search/index.html' ? 'page' : null, relative);
     const footer = [...document.querySelectorAll('footer a')].map(link => link.getAttribute('href'));
     assert.ok(footer.includes('/search/') && footer.includes('/#faq'), `${relative}: Search and FAQ belong in the footer`);
