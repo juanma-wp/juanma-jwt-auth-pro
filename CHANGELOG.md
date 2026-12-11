@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The OpenAPI document describes WordPress REST errors as `{ code, message, data: { status } }`, notes that `POST /token` accepts an email and rejects application passwords, and documents `DELETE /jwt/v1/sessions`. The served `info.version` is still replaced with `JMJAP_VERSION` when the spec is requested.
+- Cookie docs no longer say that `SameSite=None` is always rewritten to `Lax` on HTTP. That rewrite happens only when `Secure` is false. If `Secure` is forced on, `None; Secure` is sent as is.
+
 ## [1.4.0] - 2026-12-10
 
 ### Changed

@@ -21,10 +21,13 @@ permissions: {}
 jobs:
   auto-review:
     name: Automatic review (Sonnet)
+    # The action rejects a workflow started by a GitHub App and fails the job.
+    # Skip those runs instead, the same way a missing token skips without failing.
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.draft == false &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'cursor[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
