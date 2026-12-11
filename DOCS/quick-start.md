@@ -6,7 +6,7 @@
 
 Install and activate the plugin from the [WordPress.org plugin directory](https://wordpress.org/plugins/juanma-jwt-auth-pro/), or copy `plugin/juanma-jwt-auth-pro/` from the [GitHub repository](https://github.com/juanma-wp/juanma-jwt-auth-pro) into `wp-content/plugins/`.
 
-To try it on a preconfigured local site, use the [WordPress Studio demo](/docs/try/). It includes a test user and signing secret. For a browser-only API walkthrough, use the [Playground alternative](/docs/try/#playground-alternative). To configure your own environment, follow the [WordPress Studio](/blog/jwt-auth-pro-with-wordpress-studio/) or [wp-env](/blog/jwt-auth-pro-with-wp-env/) guide.
+To try it on a preconfigured local site, use the [WordPress Studio demo](/docs/try/). It includes a test user and signing secret. To configure your own environment, follow the [WordPress Studio](/blog/jwt-auth-pro-with-wordpress-studio/) or [wp-env](/blog/jwt-auth-pro-with-wp-env/) guide.
 
 </section>
 
@@ -37,7 +37,7 @@ You can also set the secret, and generate one, in _Settings → JuanMa JWT Auth 
 
 ## Make the first calls
 
-These curl commands use a cookie jar so the refresh-token cookie is stored and sent back, and `jq` to read `data.access_token` from the login response. Replace `SITE`, the username and the password. On a production site use HTTPS: the refresh cookie is [always Secure](/docs/cookies/#https) there, and curl does not send a Secure cookie over HTTP. Without `jq`, copy `data.access_token` from the response by hand.
+These [curl](https://curl.se/) commands use a cookie jar so the refresh-token cookie is stored and sent back, and [jq](https://jqlang.org/) to read `data.access_token` from the login response. Replace `SITE`, the username and the password. On a production site use HTTPS: the refresh cookie is [always Secure](/docs/cookies/#https) there, and curl does not send a Secure cookie over HTTP. Without `jq`, copy `data.access_token` from the response by hand.
 
 ````jwt-example {"id":"qs-curl","title":"Terminal"}
 SITE=https://example.com
