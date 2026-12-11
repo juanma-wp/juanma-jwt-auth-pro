@@ -81,7 +81,6 @@ for (const file of blog) {
 }
 const search = buildSearch(indexed);
 for (const file of search) writePage(file.relative, file.html);
-writeAsset('wordpress-studio-demo-settings.png');
 writeAsset('wordpress-studio-open-in-browser.png');
 console.log(`${pages.length} documentation pages, ${blog.length} blog pages and ${search.length} search files ${check ? 'checked' : 'built'}; ${stale} stale`);
 if (stale) process.exitCode = 1;
