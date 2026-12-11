@@ -125,5 +125,3 @@ define( 'JWT_AUTH_COOKIE_SAMESITE', 'Lax' );
 What a browser does with the cookie for a front end and a WordPress site on HTTP or HTTPS, tested in Chrome, is in the guide [Frontend and WordPress over HTTP and HTTPS](/blog/frontend-wordpress-http-https/). The short version: HTTPS on both sides always works; an HTTP front end can call an HTTPS site; an HTTPS front end cannot use an HTTP site.
 
 </section>
-
-<div class="next-prev"><a href="/docs/errors/"><small>Previous</small>Errors</a><a class="r" href="/docs/refresh-tokens-and-rotation/"><small>Next</small>Refresh tokens and rotation</a></div>

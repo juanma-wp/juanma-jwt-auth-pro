@@ -5,7 +5,18 @@
   "description": "A .wp-env.json with the plugin and its constants, the cookie you get over HTTP, and how to add HTTPS with a small TLS proxy.",
   "category": "Local development",
   "lead": "wp-env gives you a disposable local WordPress from one JSON file. This guide installs JWT Auth Pro in it, sets the secret and cookie constants, shows the refresh cookie you get, and adds HTTPS in front when you need it.",
-  "applies": "Applies to JuanMa JWT Auth Pro 1.3.0"
+  "applies": "Applies to JuanMa JWT Auth Pro 1.3.0",
+  "links": [
+    {
+      "label": "Read next",
+      "slug": "frontend-wordpress-http-https",
+      "text": "Frontend and WordPress over HTTP and HTTPS"
+    },
+    {
+      "label": "Read next",
+      "slug": "jwt-auth-pro-with-wordpress-studio"
+    }
+  ]
 }
 ---
 
@@ -147,7 +158,5 @@ Related constants: `JWT_AUTH_COOKIE_SECURE`, `JWT_AUTH_COOKIE_SAMESITE`, `JWT_AU
 <h2 id="tested">What we tested</h2>
 
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Status</th></tr></thead><tbody><tr><td>Config, <code>WP_ENVIRONMENT_TYPE</code> = <code>local</code>, secret, constants in <code>wp-config.php</code></td><td><span class="tag-v">Tested</span> wp-env 12.3.0, PHP runtime</td></tr><tr><td>Login, verify, refresh and logout with curl</td><td><span class="tag-v">Tested</span> plugin 1.3.0, downloaded by wp-env from the <code>latest-stable</code> URL</td></tr><tr><td>HTTPS through the TLS proxy and mu-plugin</td><td><span class="tag-v">Tested</span> cookie attributes with curl; browser round trip in Chrome 156 on 1.3.0</td></tr><tr><td>Production cookie in wp-env; plain permalinks with a <code>production</code> environment</td><td><span class="tag-v">Tested</span> production cookie in wp-env with curl. Plain permalinks checked with curl on a Studio site, not in wp-env.</td></tr><tr><td>Docker runtime</td><td><span class="tag-v">Not tested</span></td></tr><tr><td>mkcert, <code>WP_HOME</code> override for HTTPS</td><td><span class="tag-v">Not tested</span></td></tr></tbody></table></div>
-
-<div class="next-prev"><a href="/blog/frontend-wordpress-http-https/"><small>Read next</small>Frontend and WordPress over HTTP and HTTPS</a> <a class="r" href="/blog/jwt-auth-pro-with-wordpress-studio/"><small>Read next</small>JWT Auth Pro with WordPress Studio</a></div>
 
 </section>

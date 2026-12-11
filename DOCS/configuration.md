@@ -73,5 +73,3 @@ Deactivating the plugin keeps its data. Deleting it from the Plugins screen drop
 <p class="src"><span>Source</span> <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/uninstall.php">uninstall.php</a></p>
 
 </section>
-
-<div class="next-prev"><a href="/docs/sessions/"><small>Previous</small>Sessions</a><a class="r" href="/docs/cors/"><small>Next</small>CORS</a></div>

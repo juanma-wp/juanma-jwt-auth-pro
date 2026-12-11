@@ -41,6 +41,15 @@ Opening paragraph.
 Write the article here.
 ````
 
+To close an article with links to related guides, add `links` with one or two entries. Each needs a `label` (the small uppercase caption) and the `slug` of another article; the second link is aligned right. The link text is that article's title unless `text` shortens it:
+
+```json
+"links": [
+  { "label": "Read next", "slug": "frontend-wordpress-http-https", "text": "Frontend and WordPress over HTTP and HTTPS" },
+  { "label": "Overview", "slug": "modern-jwt-security-best-practices" }
+]
+```
+
 `title`, `date` (`YYYY-MM-DD`) and `description` are required. `category`, `cover` and `coverAlt` are optional; omit the cover fields when no image is needed. The image must already exist in the site's `/assets/` directory: this workflow does not upload images. `lead` optionally overrides the introductory summary, and `applies` adds a version note beside the date. JSON strings require double quotes; escape any embedded quotes.
 
 Run the build and tests below, then merge the article into `main`. The same workflow publishes its page and updates the blog index, newest date first. No template or page-list edit is required. Dates control order, not scheduling: every article in this folder is published, even with a future date. Keep drafts outside `DOCS/blog/`.
@@ -60,7 +69,7 @@ npm run docs:check -- /absolute/path/to/site
 
 The build writes the 11 `/docs/` pages, the articles in `blog/` and the `/blog/` index. It preserves their URLs, navigation, metadata and styling through the templates in `scripts/docs/templates/`. The home page is outside this build. The site must already contain its CSS, JavaScript and other assets. No command deploys the site.
 
-The page list is explicit in `scripts/docs/pages.json`: only those documentation pages are published. Blog articles are discovered automatically. Templates contain layout and metadata; article prose belongs only in Markdown. Update templates when changing page titles, descriptions or navigation.
+The page list is explicit in `scripts/docs/pages.json`: only those documentation pages are published, in that order and under those titles. That order generates the Previous/Next pager at the end of every documentation page, so the Markdown sources carry no navigation markup and the build rejects a hand-written one. Keep the order in step with the documentation menu in the templates. Blog articles are discovered automatically. Templates contain layout and metadata; article prose belongs only in Markdown. Update templates when changing page titles, descriptions or navigation.
 
 Markdown supports inline HTML for existing styled tables and callouts. Code examples use fenced `jwt-example` blocks with JSON metadata (`id` and `title`) to preserve copy buttons and anchors. Keep existing IDs stable. Never import untrusted HTML.
 
@@ -80,7 +89,7 @@ The job clones the latest hosted source before editing; it preserves home, asset
 
 To activate after merging this workflow, configure the GitHub Actions secret `SPACEFAST_TOKEN` with a Spacefast API key scoped to `spc_6bd95a54cd6b49ac88300e9cc9e21598`, permissions `spaces:read` and `spaces:write`. Configure expiry and rotation for that credential. Do not commit the key. A preview-only deploy token does not provide source-write access. The workflow fails clearly if the secret is missing, the branch is not main or Spacefast build settings have changed.
 
-Rendered `/docs/` and `/blog/` pages are synchronized. New documentation pages also need a template and an entry in `scripts/docs/pages.json`; maintain navigation and the site sitemap separately. Removing a page from the list does not delete its old public URL automatically.
+Rendered `/docs/` and `/blog/` pages are synchronized. New documentation pages also need a template and an entry in `scripts/docs/pages.json` at the right position; maintain navigation and the site sitemap separately. Removing a page from the list does not delete its old public URL automatically.
 
 The GitHub secret is configured. Publication runs when this workflow is integrated into main; verify its first run and the live site.
 

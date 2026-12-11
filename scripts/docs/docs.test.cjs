@@ -17,7 +17,7 @@ const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', st
 const commit = dir => git(['-c', 'user.name=Test', '-c', 'user.email=test@example.test', 'commit', '-m', 'Fixture'], dir);
 
 test('DOCS contains only the published Markdown and its index', () => {
-  assert.deepEqual(fs.readdirSync(path.join(root, 'DOCS')).sort(), [...pages.map(p => p + '.md'), 'README.md', 'blog'].sort());
+  assert.deepEqual(fs.readdirSync(path.join(root, 'DOCS')).sort(), [...pages.map(page => page.slug + '.md'), 'README.md', 'blog'].sort());
 });
 test('build is deterministic and check detects a stale or missing page', t => {
   const dir = temporary(t);
@@ -166,5 +166,52 @@ test('every generated article table of contents resolves and duplicate IDs are r
     for (const a of document.querySelectorAll('.toc a')) {
       assert.ok(document.getElementById(a.getAttribute('href').slice(1)), `${file.relative}: ${a.outerHTML}`);
     }
+  }
+});
+
+test('the documentation pager follows pages.json and no Markdown carries one', t => {
+  const domino = require('@mixmark-io/domino');
+  const dir = temporary(t);
+  build(dir);
+  for (const page of pages) {
+    assert.ok(!fs.readFileSync(path.join(root, 'DOCS', page.slug + '.md'), 'utf8').includes('next-prev'), page.slug);
+  }
+  const pager = slug => {
+    const file = path.join(dir, `docs/${slug === 'overview' ? '' : slug + '/'}index.html`);
+    const article = domino.createWindow(fs.readFileSync(file, 'utf8')).document.querySelector('article');
+    const nav = article.querySelector('.next-prev');
+    assert.equal(nav, article.lastElementChild, `${slug}: the pager closes the article`);
+    return Array.from(nav.children, node => [node.tagName, node.getAttribute('href'), node.textContent]);
+  };
+  assert.deepEqual(pager('overview'), [['SPAN', null, ''], ['A', '/docs/quick-start/', 'NextQuick start']]);
+  assert.deepEqual(pager('hooks'), [['A', '/docs/cors/', 'PreviousCORS'], ['SPAN', null, '']]);
+  assert.deepEqual(pager('configuration'),
+    [['A', '/docs/sessions/', 'PreviousSessions'], ['A', '/docs/cors/', 'NextCORS']]);
+  for (const [index, page] of pages.entries()) {
+    const links = pager(page.slug).filter(node => node[0] === 'A');
+    for (const [, href] of links) assert.ok(fs.existsSync(path.join(dir, href.replace(/^\//, '') || 'docs/', 'index.html')), `${page.slug} -> ${href}`);
+    assert.equal(links.length, [0, pages.length - 1].includes(index) ? 1 : 2, page.slug);
+  }
+});
+
+test('article related links come from the front matter and are validated', t => {
+  const { parsePost, relatedLinks, readPosts } = require('./blog.cjs');
+  const good = { title: 'Guide', date: '2026-12-11', description: 'Summary' };
+  const source = meta => `---\n${JSON.stringify(meta)}\n---\n\nBody`;
+  for (const links of [[], [{}, {}, {}], [{ label: 'Read next' }], [{ label: '', slug: 'other' }],
+    [{ label: 'Read next', slug: '../other' }], [{ label: 'Read next', slug: 'guide' }],
+    [{ label: 'Read next', slug: 'other', title: 'Unknown field' }]]) {
+    assert.throws(() => parsePost(source({ ...good, links }), 'guide'));
+  }
+  const post = parsePost(source({ ...good, links: [{ label: 'Read next', slug: 'other' }, { label: 'Overview', slug: 'third', text: 'Short title' }] }), 'guide');
+  const titles = new Map([['other', 'The <other> article'], ['third', 'The third article']]);
+  assert.equal(relatedLinks(post, titles),
+    '<div class="next-prev"><a href="/blog/other/"><small>Read next</small>The &lt;other&gt; article</a>' +
+    '<a class="r" href="/blog/third/"><small>Overview</small>Short title</a></div>\n');
+  assert.throws(() => relatedLinks(post, new Map()), /missing article/);
+  assert.equal(relatedLinks(parsePost(source(good), 'guide'), titles), '');
+  for (const article of readPosts()) {
+    assert.ok(!article.content.includes('next-prev'), article.slug);
+    for (const link of article.links || []) assert.ok(readPosts().some(other => other.slug === link.slug), `${article.slug} -> ${link.slug}`);
   }
 });

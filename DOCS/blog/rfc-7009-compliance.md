@@ -5,7 +5,17 @@
   "description": "What logout and the 1.3.0 session revocation do, why an access token issued before keeps working until it expires, and how the plugin's logout differs from the RFC 7009 endpoint.",
   "category": "Security standards",
   "lead": "RFC 7009 lets a client tell the server that a token is no longer needed. JWT Auth Pro revokes refresh tokens in a database, which gives logout real effect on the refresh token, while an access token issued earlier stays valid until it expires.",
-  "applies": "Applies to JuanMa JWT Auth Pro 1.3.0"
+  "applies": "Applies to JuanMa JWT Auth Pro 1.3.0",
+  "links": [
+    {
+      "label": "Previous",
+      "slug": "rfc-9700-compliance"
+    },
+    {
+      "label": "Overview",
+      "slug": "modern-jwt-security-best-practices"
+    }
+  ]
 }
 ---
 
@@ -116,7 +126,5 @@ What you can do about it:
     
 
 For the wider picture, see [Modern JWT security best practices in WordPress](/blog/modern-jwt-security-best-practices/) and [the RFC 9700 guide](/blog/rfc-9700-compliance/).
-
-<div class="next-prev"><a href="/blog/rfc-9700-compliance/"><small>Previous</small>RFC 9700 compliance: OAuth 2.0 Security Best Current Practice</a> <a class="r" href="/blog/modern-jwt-security-best-practices/"><small>Overview</small>Modern JWT security best practices in WordPress</a></div>
 
 </section>

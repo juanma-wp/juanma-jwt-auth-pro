@@ -104,5 +104,3 @@ On a `401 invalid_token`, call `/refresh` once and retry the request. On a `401 
 <p class="src"><span>Source</span> <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/juanma-jwt-auth-pro.php#L340-L366">juanma-jwt-auth-pro.php</a>, <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-jwt-auth-pro-admin-settings.php#L486-L495">class-jwt-auth-pro-admin-settings.php</a></p>
 
 </section>
-
-<div class="next-prev"><a href="/docs/"><small>Previous</small>Overview</a><a class="r" href="/docs/endpoints/"><small>Next</small>Endpoints</a></div>

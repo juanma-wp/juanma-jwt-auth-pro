@@ -53,5 +53,3 @@ add_filter( 'juanma_jwt_auth_pro_revoke_access_tokens', '__return_false' );
 ````
 
 </section>
-
-<div class="next-prev"><a href="/docs/cors/"><small>Previous</small>CORS</a><span></span></div>

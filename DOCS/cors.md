@@ -62,5 +62,3 @@ wp option update jwt_auth_pro_general_settings '{"cors_allowed_origins":"http://
 The guides show it in context: [WordPress Studio](/blog/jwt-auth-pro-with-wordpress-studio/#frontend) and [HTTP and HTTPS front ends](/blog/frontend-wordpress-http-https/).
 
 </section>
-
-<div class="next-prev"><a href="/docs/configuration/"><small>Previous</small>Settings and constants</a><a class="r" href="/docs/hooks/"><small>Next</small>Hooks and filters</a></div>

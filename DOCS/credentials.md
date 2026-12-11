@@ -42,5 +42,3 @@ curl -s -u 'demo:abcd efgh ijkl mnop qrst uvwx' \
 <p class="src"><span>Source</span> <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-auth-jwt.php#L261-L292">authenticate_for_token()</a>, <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-auth-jwt.php#L177-L240">issue_token()</a></p>
 
 </section>
-
-<div class="next-prev"><a href="/docs/endpoints/"><small>Previous</small>Endpoints</a><a class="r" href="/docs/errors/"><small>Next</small>Errors</a></div>

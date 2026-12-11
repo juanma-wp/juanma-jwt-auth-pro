@@ -51,5 +51,3 @@ Step-by-step setups, with test results, are in the [guides](/blog/): [WordPress 
 <div class="callout next"><span class="label">How these pages were written</span><p>Behavior is read from the plugin source, linked at the bottom of each page, and checked with curl against local WordPress sites. Features that arrived after the first release are marked <em>since X.Y.Z</em>.</p></div>
 
 </section>
-
-<div class="next-prev"><span></span><a class="r" href="/docs/quick-start/"><small>Next</small>Quick start</a></div>

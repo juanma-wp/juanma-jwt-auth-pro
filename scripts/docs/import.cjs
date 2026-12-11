@@ -29,6 +29,7 @@ td.addRule('anchors', {
 const root = path.resolve(__dirname, '../..');
 const entries = fs.readdirSync(path.join(source, 'docs'), { withFileTypes: true });
 const pages = ['overview', ...entries.filter(e => e.isDirectory()).map(e => e.name)];
+const manifest = [];
 for (const slug of pages) {
   const relative = slug === 'overview' ? 'docs/index.html' : `docs/${slug}/index.html`;
   const html = fs.readFileSync(path.join(source, relative), 'utf8');
@@ -36,6 +37,10 @@ for (const slug of pages) {
   if (!match) throw new Error(`Missing article: ${relative}`);
   fs.writeFileSync(path.join(root, 'DOCS', slug + '.md'), td.turndown(match[2].replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/g, block => block.replace(/\n/g, '&#10;'))) .replace(/JWT_DOC_NEWLINE/g, '\n') + '\n');
   fs.writeFileSync(path.join(__dirname, 'templates', slug + '.html'), html.replace(match[0], match[1] + '\n{{CONTENT}}\n    ' + match[3]));
+  const title = html.match(/<h1 id="post-title">([\s\S]*?)<\/h1>/);
+  if (!title) throw new Error(`Missing page title: ${relative}`);
+  manifest.push({ slug, title: title[1].trim() });
 }
-fs.writeFileSync(path.join(__dirname, 'pages.json'), JSON.stringify(pages, null, 2) + '\n');
+// Review the order by hand afterwards: it drives the Previous/Next pager.
+fs.writeFileSync(path.join(__dirname, 'pages.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(`Imported ${pages.length} documentation pages`);
