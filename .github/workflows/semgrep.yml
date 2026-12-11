@@ -1,0 +1,44 @@
+name: Semgrep Security Review
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    name: Semgrep (informational findings)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: semgrep/semgrep:1.189.0
+    env:
+      SEMGREP_SEND_METRICS: 'off'
+      SEMGREP_ENABLE_VERSION_CHECK: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test security rules
+        run: semgrep --test --config .semgrep/security.yml .semgrep/security.php --metrics=off --disable-version-check
+      # No --error: findings are advisory; scanner/configuration errors still fail.
+      - name: Scan plugin code
+        run: >-
+          semgrep scan --config .semgrep/security.yml
+          --metrics=off --disable-version-check --strict
+          --exclude '**/vendor/**' --exclude '**/vendor-dev/**'
+          --text --json-output=semgrep-results.json
+          plugin/ mu-plugins/
+      - name: Save security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-results
+          path: semgrep-results.json
+          if-no-files-found: warn
+          retention-days: 14
