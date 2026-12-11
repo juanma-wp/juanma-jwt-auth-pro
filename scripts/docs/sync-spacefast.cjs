@@ -15,7 +15,7 @@ function filesFrom(directory) {
   });
   const blog = ['blog/index.html', ...readPosts().map(post => `blog/${post.slug}/index.html`)];
   const search = ['search/index.html', 'assets/search-index.json', 'assets/search.css', 'assets/search.js'];
-  const assets = ['assets/docs/wordpress-studio-demo-settings.png', 'assets/docs/wordpress-studio-open-in-browser.png'];
+  const assets = ['assets/docs/wordpress-studio-open-in-browser.png'];
   return [...documentation, ...blog, ...search, ...assets].map(relative => {
     const contents = fs.readFileSync(path.join(directory, relative));
     const text = contents.toString('utf8');

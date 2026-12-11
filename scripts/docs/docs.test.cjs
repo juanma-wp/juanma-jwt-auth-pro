@@ -23,7 +23,6 @@ test('build is deterministic and check detects a stale or missing page', t => {
   const dir = temporary(t);
   build(dir);
   const files = filesFrom(dir);
-  assert.ok(files.some(file => file.relative === 'assets/docs/wordpress-studio-demo-settings.png'), 'the Studio screenshot ships with the documentation');
   assert.ok(files.some(file => file.relative === 'assets/docs/wordpress-studio-open-in-browser.png'), 'the Open in browser screenshot ships with the documentation');
   build(dir);
   assert.deepEqual(filesFrom(dir), files);
