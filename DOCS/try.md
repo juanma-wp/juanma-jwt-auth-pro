@@ -32,7 +32,23 @@ Create a local WordPress site with the plugin, a signing secret and a demo accou
 
 5. Choose **Execute**.
 
-The actual response should be `200` and its JSON should contain `data.access_token`. In your browser’s developer tools, the request should also show a `Set-Cookie` response header. In **Application → Cookies**, select the local site and look for `wp_jwt_refresh_token`; the browser should mark it **HttpOnly**. On the HTTPS `.local` site, it should also be **Secure**. The cookie value is intentionally unavailable to page JavaScript.
+The actual response should be `200` and its JSON should contain `data.access_token`. The refresh token is a browser cookie, not part of that JSON response.
+
+</section>
+
+<section>
+
+<a id="inspect-browser-cookie"></a>
+
+## See the cookie in your browser
+
+Open your browser’s developer tools (usually **F12** or **⌘⌥I**) and inspect the request and browser storage:
+
+1. In **Network**, select the **POST /token** request. Under **Headers → Response Headers**, find `Set-Cookie`. This is where the server sends the cookie to the browser.
+2. In **Application → Storage → Cookies**, select your Studio site and find `wp_jwt_refresh_token`. Check its **HttpOnly** column. On a site using HTTPS, also check **Secure**.
+3. The cookie value is intentionally hidden from page JavaScript, so it will not appear in `document.cookie` or the Swagger response body.
+
+These are browser developer tools; WordPress Studio’s **Database** view below shows the associated session record, not the cookie itself.
 
 </section>
 
