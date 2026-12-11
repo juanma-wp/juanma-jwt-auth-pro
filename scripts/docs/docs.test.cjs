@@ -183,7 +183,8 @@ test('the documentation pager follows pages.json and no Markdown carries one', t
     assert.equal(nav, article.lastElementChild, `${slug}: the pager closes the article`);
     return Array.from(nav.children, node => [node.tagName, node.getAttribute('href'), node.textContent]);
   };
-  assert.deepEqual(pager('overview'), [['SPAN', null, ''], ['A', '/docs/quick-start/', 'NextQuick start']]);
+  assert.deepEqual(pager('overview'), [['SPAN', null, ''], ['A', '/docs/try/', 'NextTry it in Playground']]);
+  assert.deepEqual(pager('try'), [['A', '/docs/', 'PreviousOverview'], ['A', '/docs/quick-start/', 'NextQuick start']]);
   assert.deepEqual(pager('hooks'), [['A', '/docs/cors/', 'PreviousCORS'], ['SPAN', null, '']]);
   assert.deepEqual(pager('configuration'),
     [['A', '/docs/sessions/', 'PreviousSessions'], ['A', '/docs/cors/', 'NextCORS']]);
