@@ -28,6 +28,10 @@
       "options": {
         "permalink_structure": "/%postname%/"
       }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php\nrequire_once '/wordpress/wp-load.php';\n\nif ( ! username_exists( 'playground-demo' ) ) {\n\t$user_id = wp_insert_user( array(\n\t\t'user_login'  => 'playground-demo',\n\t\t'user_pass'   => 'playground-demo',\n\t\t'user_email'  => 'playground-demo@example.test',\n\t\t'role'        => 'subscriber',\n\t) );\n\tif ( is_wp_error( $user_id ) ) {\n\t\tthrow new RuntimeException( $user_id->get_error_message() );\n\t}\n}"
     }
   ]
 }

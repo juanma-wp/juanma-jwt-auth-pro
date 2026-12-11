@@ -1,5 +1,13 @@
 <section>
 
+## Try it without installing WordPress
+
+Open the preconfigured [Playground demo](/docs/try/). It starts a separate WordPress site in your browser with the plugin, a signing secret and a test account already set up. You can make your first login request from the interactive API docs.
+
+</section>
+
+<section>
+
 <a id="flow"></a>
 
 ## The token flow
@@ -35,6 +43,7 @@ Revoking one session stops it from being refreshed, and an access token already 
 
 ## Where to look
 
+*   [**Try it in Playground**Open a ready-to-use WordPress sandbox and call the API.](/docs/try/)
 *   [**Quick start**Install, set the secret, make the first calls.](/docs/quick-start/)
 *   [**Endpoints**Every route, with request, response and errors.](/docs/endpoints/)
 *   [**Credentials**Which passwords `/token` accepts.](/docs/credentials/)

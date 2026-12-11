@@ -5,6 +5,7 @@ This directory is the source of the public website documentation. Edit the Markd
 ## Website pages
 
 - [Overview](overview.md)
+- [Try it in Playground](try.md)
 - [Quick start](quick-start.md)
 - [Endpoints](endpoints.md)
 - [Credentials](credentials.md)
@@ -75,7 +76,7 @@ npm run docs:build -- /absolute/path/to/site
 npm run docs:check -- /absolute/path/to/site
 ```
 
-The build writes the 11 `/docs/` pages, the articles in `blog/`, the `/blog/` index, the `/search/` page and its index and assets. It preserves their URLs, navigation, metadata and styling through the templates in `scripts/docs/templates/`. The home page is outside this build. The site must already contain its CSS, JavaScript and other assets. No command deploys the site.
+The build writes the 12 `/docs/` pages, the articles in `blog/`, the `/blog/` index, the `/search/` page and its index and assets. It preserves their URLs, navigation, metadata and styling through the templates in `scripts/docs/templates/`. The home page is outside this build. The site must already contain its CSS, JavaScript and other assets. No command deploys the site.
 
 The page list is explicit in `scripts/docs/pages.json`: only those documentation pages are published, in that order and under those titles. That order generates the Previous/Next pager at the end of every documentation page, so the Markdown sources carry no navigation markup and the build rejects a hand-written one. Keep the order in step with the documentation menu in the templates. Blog articles are discovered automatically. Templates contain layout and metadata; article prose belongs only in Markdown. Update templates when changing page titles, descriptions or navigation.
 

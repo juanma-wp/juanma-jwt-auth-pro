@@ -1,5 +1,6 @@
 [
   { "slug": "overview", "title": "Overview" },
+  { "slug": "try", "title": "Try it in Playground" },
   { "slug": "quick-start", "title": "Quick start" },
   { "slug": "endpoints", "title": "Endpoints" },
   { "slug": "credentials", "title": "Credentials" },
