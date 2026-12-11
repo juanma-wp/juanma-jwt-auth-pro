@@ -306,16 +306,17 @@ test('every search entry points at a generated page and a real anchor', t => {
     assert.ok(!/Read the guide →|Skip to content/.test(entry.text), `${entry.url}: navigation text indexed`);
   }
 });
-test('every generated page offers Search in the site navigation and the footer', t => {
+test('the site navigation holds only destinations, Search among them', t => {
   const domino = require('@mixmark-io/domino');
   const dir = temporary(t);
   build(dir);
   for (const { relative, contents } of filesFrom(dir).filter(file => file.relative.endsWith('.html'))) {
     const document = domino.createWindow(contents.toString('utf8')).document;
-    const header = document.querySelector('.site-nav a[href="/search/"]');
-    const footer = document.querySelector('footer a[href="/search/"]');
-    assert.ok(header && header.textContent === 'Search', `${relative}: no Search in the site navigation`);
-    assert.ok(footer, `${relative}: no Search in the footer`);
-    assert.equal(header.getAttribute('aria-current'), relative === 'search/index.html' ? 'page' : null, relative);
+    const links = [...document.querySelectorAll('.site-nav a:not(.btn)')];
+    assert.deepEqual(links.map(link => link.getAttribute('href')), ['/docs/', '/blog/', '/search/'], `${relative}: unexpected site navigation`);
+    const search = links[2];
+    assert.equal(search.getAttribute('aria-current'), relative === 'search/index.html' ? 'page' : null, relative);
+    const footer = [...document.querySelectorAll('footer a')].map(link => link.getAttribute('href'));
+    assert.ok(footer.includes('/search/') && footer.includes('/#faq'), `${relative}: Search and FAQ belong in the footer`);
   }
 });
