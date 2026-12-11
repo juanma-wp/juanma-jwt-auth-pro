@@ -12,6 +12,8 @@ Create a local WordPress site with the plugin, a signing secret and a demo accou
 
 <p>HTTPS lets you inspect the cookie’s <code>Secure</code> attribute as well as <code>HttpOnly</code>. Studio may ask you to trust its local certificate the first time you open the site. See <a href="https://wordpress.studio/docs/ssl-in-studio/">Studio’s HTTPS setup</a>.</p>
 
+This guide uses a browser, because that is the only way to inspect the cookie in developer tools. To run the same login, refresh and logout cycle from a terminal instead, with no graphical step, see [Use with an AI agent](/docs/agents/).
+
 </section>
 
 <section>
