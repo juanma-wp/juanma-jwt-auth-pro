@@ -9,7 +9,7 @@ const pages = require('./pages.json');
 const { readPosts } = require('./blog.cjs');
 
 function filesFrom(directory) {
-  const documentation = pages.map(slug => {
+  const documentation = pages.map(({ slug }) => {
     if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('Invalid documentation slug');
     return `docs/${slug === 'overview' ? '' : slug + '/'}index.html`;
   });

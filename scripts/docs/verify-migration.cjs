@@ -9,7 +9,7 @@ const revision = process.argv[3];
 if (!site || !revision) throw new Error('Usage: node scripts/docs/verify-migration.cjs SITE_DIRECTORY BASE_COMMIT');
 const doc = html => domino.createWindow(html).document;
 const normalized = text => text.replace(/\s+/g, '');
-for (const slug of require('./pages.json')) {
+for (const { slug } of require('./pages.json')) {
   const file = `docs/${slug === 'overview' ? '' : slug + '/'}index.html`;
   const before = doc(cp.execFileSync('git', ['-C', site, 'show', `${revision}:${file}`], { encoding: 'utf8' }));
   const after = doc(fs.readFileSync(path.join(site, file), 'utf8'));

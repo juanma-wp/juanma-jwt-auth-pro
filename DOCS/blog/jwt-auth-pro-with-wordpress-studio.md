@@ -5,7 +5,18 @@
   "description": "Localhost and custom .local sites, Studio's built-in HTTPS, the studio commands to set it up, and the cookie each site produces.",
   "category": "Local development",
   "lead": "WordPress Studio is Automattic's local WordPress app and command line tool. It can serve a site on localhost over HTTP, or on a custom .local domain over HTTPS. This guide sets up JWT Auth Pro on both and shows the refresh cookie each gives you.",
-  "applies": "Applies to JuanMa JWT Auth Pro 1.3.0"
+  "applies": "Applies to JuanMa JWT Auth Pro 1.3.0",
+  "links": [
+    {
+      "label": "Read next",
+      "slug": "frontend-wordpress-http-https",
+      "text": "Frontend and WordPress over HTTP and HTTPS"
+    },
+    {
+      "label": "Read next",
+      "slug": "jwt-auth-pro-with-wp-env"
+    }
+  ]
 }
 ---
 
@@ -138,7 +149,5 @@ Application passwords still work for HTTP Basic Auth on other WordPress REST rou
 <h2 id="tested">What we tested</h2>
 
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Status</th></tr></thead><tbody><tr><td>HTTP localhost, HTTP <code>.local</code> and HTTPS <code>.local</code> sites; environment type <code>local</code>; HTTP-to-HTTPS redirect</td><td><span class="tag-v">Tested</span> Studio CLI 2.4.0 on Linux</td></tr><tr><td>Plugin install from a zip (the 1.3.0 zip, with <code>--force</code> over an existing install), <code>studio wp config set</code> and <code>delete</code>, <code>studio config set --environment-type</code></td><td><span class="tag-v">Tested</span> Plugin 1.3.0 zip, Studio CLI 2.4.0</td></tr><tr><td>Cookie results with a frontend on another origin</td><td><span class="tag-v">Tested</span> Chrome 156 on 1.3.0</td></tr><tr><td>Token endpoint with a normal password, an email address and an application password (HTTP and HTTPS, <code>local</code> and <code>production</code>); the same application password as Basic Auth on <code>/wp/v2/users/me</code></td><td><span class="tag-v">Tested</span> Plugin 1.3.1, WordPress 7.1.5, curl, Studio CLI 2.4.0</td></tr><tr><td>Studio desktop app, macOS and Windows certificate trust</td><td><span class="tag-v">Not tested</span> Documentation only</td></tr><tr><td>Installing the plugin by slug with WP-CLI</td><td><span class="tag-v">Failed here</span> Use the zip or wp-admin</td></tr><tr><td><code>studio config set --domain --https</code> on an existing site</td><td><span class="tag-v">Not tested</span></td></tr></tbody></table></div>
-
-<div class="next-prev"><a href="/blog/frontend-wordpress-http-https/"><small>Read next</small>Frontend and WordPress over HTTP and HTTPS</a> <a class="r" href="/blog/jwt-auth-pro-with-wp-env/"><small>Read next</small>JWT Auth Pro with wp-env</a></div>
 
 </section>

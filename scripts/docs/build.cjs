@@ -33,13 +33,31 @@ function writePage(relative, html) {
     fs.writeFileSync(output, html);
   }
 }
-for (const slug of pages) {
-  const template = fs.readFileSync(path.join(__dirname, 'templates', slug + '.html'), 'utf8');
-  if (template.split('{{CONTENT}}').length !== 2) throw new Error(`Invalid template: ${slug}`);
-  const content = fs.readFileSync(path.join(root, 'DOCS', slug + '.md'), 'utf8');
-  const html = template.replace('{{CONTENT}}', () => md.render(content));
-  writePage(`docs/${slug === 'overview' ? '' : slug + '/'}index.html`, html);
+// The Previous/Next pager follows the documentation order declared in pages.json,
+// so the Markdown sources stay readable and the links cannot drift from the menu.
+const escape = md.utils.escapeHtml;
+const docsPath = slug => `docs/${slug === 'overview' ? '' : slug + '/'}`;
+const seen = new Set();
+for (const page of pages) {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(page.slug || '')) throw new Error(`Invalid documentation slug: ${page.slug}`);
+  if (seen.has(page.slug)) throw new Error(`Duplicate documentation page: ${page.slug}`);
+  if (typeof page.title !== 'string' || !page.title.trim()) throw new Error(`Missing documentation title: ${page.slug}`);
+  seen.add(page.slug);
 }
+function pager(index) {
+  const link = (page, label, attributes) => page
+    ? `<a${attributes} href="/${docsPath(page.slug)}"><small>${label}</small>${escape(page.title)}</a>`
+    : '<span></span>';
+  return `<div class="next-prev">${link(pages[index - 1], 'Previous', '')}${link(pages[index + 1], 'Next', ' class="r"')}</div>\n`;
+}
+pages.forEach((page, index) => {
+  const template = fs.readFileSync(path.join(__dirname, 'templates', page.slug + '.html'), 'utf8');
+  if (template.split('{{CONTENT}}').length !== 2) throw new Error(`Invalid template: ${page.slug}`);
+  const content = fs.readFileSync(path.join(root, 'DOCS', page.slug + '.md'), 'utf8');
+  if (content.includes('next-prev')) throw new Error(`Remove the hand-written pager from DOCS/${page.slug}.md; the build generates it`);
+  const html = template.replace('{{CONTENT}}', () => md.render(content) + pager(index));
+  writePage(`${docsPath(page.slug)}index.html`, html);
+});
 const blog = renderBlog(md);
 for (const file of blog) writePage(file.relative, file.html);
 console.log(`${pages.length} documentation pages and ${blog.length} blog pages ${check ? 'checked' : 'built'}; ${stale} stale`);

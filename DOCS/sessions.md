@@ -77,5 +77,3 @@ Revoking **one** session invalidates its refresh token, so the next call to `/re
 Revoking **every** session of a user, or changing their password, also invalidates that user’s access tokens issued before then, since 1.4.0. Their next request returns `401 token_revoked`; the next `/refresh` returns `401 invalid_refresh_token`. Return `false` from [`juanma_jwt_auth_pro_revoke_access_tokens`](/docs/hooks/#revoke-access-tokens) to keep those access tokens valid until they expire. See [Refresh tokens and rotation](/docs/refresh-tokens-and-rotation/#access).
 
 </section>
-
-<div class="next-prev"><a href="/docs/refresh-tokens-and-rotation/"><small>Previous</small>Refresh tokens and rotation</a><a class="r" href="/docs/configuration/"><small>Next</small>Settings and constants</a></div>

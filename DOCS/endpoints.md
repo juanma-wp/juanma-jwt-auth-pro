@@ -360,5 +360,3 @@ The plugin serves an OpenAPI description at `/wp-json/jwt/v1/openapi`, and the s
 <p class="src"><span>Source</span> <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-openapi-spec.php#L38-L45">class-openapi-spec.php</a>, <a href="https://github.com/juanma-wp/wp-rest-auth-toolkit/blob/v1.3.0/src/Http/Response.php#L25-L80">Response envelope</a></p>
 
 </section>
-
-<div class="next-prev"><a href="/docs/quick-start/"><small>Previous</small>Quick start</a><a class="r" href="/docs/credentials/"><small>Next</small>Credentials</a></div>

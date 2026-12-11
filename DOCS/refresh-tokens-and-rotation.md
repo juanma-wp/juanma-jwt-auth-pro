@@ -69,5 +69,3 @@ That is why access tokens are short-lived: 1 hour by default, and you can shorte
 Details and precedence are on [Settings and constants](/docs/configuration/#lifetimes).
 
 </section>
-
-<div class="next-prev"><a href="/docs/cookies/"><small>Previous</small>Cookies</a><a class="r" href="/docs/sessions/"><small>Next</small>Sessions</a></div>

@@ -1,13 +1,13 @@
 [
-  "overview",
-  "configuration",
-  "cookies",
-  "cors",
-  "credentials",
-  "endpoints",
-  "errors",
-  "hooks",
-  "quick-start",
-  "refresh-tokens-and-rotation",
-  "sessions"
+  { "slug": "overview", "title": "Overview" },
+  { "slug": "quick-start", "title": "Quick start" },
+  { "slug": "endpoints", "title": "Endpoints" },
+  { "slug": "credentials", "title": "Credentials" },
+  { "slug": "errors", "title": "Errors" },
+  { "slug": "cookies", "title": "Cookies" },
+  { "slug": "refresh-tokens-and-rotation", "title": "Refresh tokens and rotation" },
+  { "slug": "sessions", "title": "Sessions" },
+  { "slug": "configuration", "title": "Settings and constants" },
+  { "slug": "cors", "title": "CORS" },
+  { "slug": "hooks", "title": "Hooks and filters" }
 ]

@@ -5,7 +5,17 @@
   "description": "Which parts of RFC 9700 apply to a JWT refresh-token flow in WordPress, and what the plugin does for each, checked against the code.",
   "category": "Security standards",
   "lead": "RFC 9700 is the IETF's best current practice for OAuth 2.0 security. JWT Auth Pro is not a full OAuth server, so only some of the document applies.",
-  "applies": "Applies to JuanMa JWT Auth Pro 1.3.0"
+  "applies": "Applies to JuanMa JWT Auth Pro 1.3.0",
+  "links": [
+    {
+      "label": "Overview",
+      "slug": "modern-jwt-security-best-practices"
+    },
+    {
+      "label": "Read next",
+      "slug": "rfc-7009-compliance"
+    }
+  ]
 }
 ---
 
@@ -104,7 +114,5 @@ In 1.3.0, the plugin issues bearer tokens. Whoever holds the token can use it, u
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Practice</th><th>RFC 9700</th><th>Plugin 1.3.0</th></tr></thead><tbody><tr><td>Refresh token rotation</td><td><a href="https://www.rfc-editor.org/rfc/rfc9700.html#section-2.2.2">2.2.2</a>, <a href="https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14.2">4.14.2</a></td><td>Yes, on by default. Tested.</td></tr><tr><td>Revoke the active token when a rotated one is reused</td><td><a href="https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14.2">4.14.2</a></td><td>No. The reuse is rejected, the session continues. Tested.</td></tr><tr><td>Revoke refresh tokens on a security event such as a password change</td><td><a href="https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14.2">4.14.2</a> ("MAY")</td><td>Yes since 1.3.0. Logout revokes that one cookie. A password change revokes all of the user's refresh sessions (default; a filter turns it off), and the Sessions screen and REST routes revoke on demand. Tested. See <a href="/blog/rfc-7009-compliance/">the RFC 7009 guide</a>.</td></tr><tr><td>Short-lived access tokens</td><td><a href="https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14">4.14</a> (rationale)</td><td>1 hour default, configurable.</td></tr><tr><td>Sender-constrained access tokens</td><td><a href="https://www.rfc-editor.org/rfc/rfc9700.html#section-2.2.1">2.2.1</a></td><td>No. Bearer tokens.</td></tr><tr><td>Audience-restricted access tokens</td><td><a href="https://www.rfc-editor.org/rfc/rfc9700.html#section-2.3">2.3</a></td><td>No <code>aud</code> claim.</td></tr><tr><td>Avoid the password grant</td><td><a href="https://www.rfc-editor.org/rfc/rfc9700.html#section-2.4">2.4</a></td><td>Login takes username and password.</td></tr></tbody></table></div>
 
 As of 1.3.0, JWT Auth Pro follows the refresh-token recommendations of [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html) in part, and does not implement sender constraining or audience restriction. It is not an OAuth authorization server.
-
-<div class="next-prev"><a href="/blog/modern-jwt-security-best-practices/"><small>Overview</small>Modern JWT security best practices in WordPress</a> <a class="r" href="/blog/rfc-7009-compliance/"><small>Read next</small>RFC 7009 compliance: OAuth 2.0 Token Revocation</a></div>
 
 </section>
