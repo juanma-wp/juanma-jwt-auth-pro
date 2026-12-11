@@ -62,7 +62,7 @@ Renaming or removing a source does not delete the old hosted URL. Remove or redi
 
 `/search/` searches every documentation section and guide in the visitor's browser. The build writes `assets/search-index.json` from the generated HTML, one entry per `##` section with its heading anchor, so a result always links to a section that exists. Nothing is sent to a third party and no external service is involved.
 
-The field in the documentation menu and the one above the guide list are plain forms pointing at `/search/`, so they work without JavaScript. On the guide list, `assets/search.js` turns the field and the topic chips into instant filtering of the cards shown; the chips come from the `category` of each article. `assets/search.css` styles both.
+Every generated page links to `/search/` from the site navigation and the footer; the home page, which is hosted outside this generator, carries the same two links. The field in the documentation menu and the one above the guide list are plain forms pointing at `/search/`, so they work without JavaScript. On the guide list, `assets/search.js` turns the field and the topic chips into instant filtering of the cards shown; the chips come from the `category` of each article. `assets/search.css` styles both.
 
 Writing affects search only through the content itself: use clear `##` headings, and keep `category` consistent between articles so the chips stay short.
 
