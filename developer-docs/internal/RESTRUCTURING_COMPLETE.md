@@ -1,5 +1,7 @@
 # Restructuring Complete - All Phases ✅
 
+> Internal planning document. Not part of the public documentation and may be out of date.
+
 ## ✅ What Was Done
 
 Successfully implemented **ALL PHASES** of the restructuring plan and cleaned up the repository:

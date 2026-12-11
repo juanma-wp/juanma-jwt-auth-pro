@@ -69,3 +69,6 @@ Thumbs.db
 scripts/clean-toolkit.sh
 .husky/_/husky.sh
 mu-plugins/enable-permalinks.php
+/developer-docs
+/scripts/docs
+/.semgrep

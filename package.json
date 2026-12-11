@@ -25,11 +25,17 @@
     "plugin:check": "wp-env run cli wp plugin check juanma-jwt-auth-pro --exclude-directories=tests,bin --exclude-files=.gitignore,.phpunit.result.cache,.distignore",
     "preplugin:build": "docker ps --format '{{.Names}}' | grep tests-cli | xargs -I {} docker exec -u root {} apk add --no-cache zip git 2>/dev/null || true",
     "plugin:build": "wp-env run tests-cli --env-cwd=wp-content/plugins/juanma-jwt-auth-pro sh bin/build-plugin.sh $npm_package_version",
-    "prepare": "husky"
+    "prepare": "husky",
+    "docs:build": "node scripts/docs/build.cjs",
+    "docs:check": "node scripts/docs/build.cjs --check",
+    "docs:test": "node --test scripts/docs/docs.test.cjs"
   },
   "devDependencies": {
     "@wordpress/env": "^10.31.0",
-    "husky": "^9.1.7"
+    "husky": "^9.1.7",
+    "@mixmark-io/domino": "2.2.0",
+    "markdown-it": "14.3.3",
+    "turndown": "7.2.0"
   },
   "engines": {
     "node": ">=16.0.0",

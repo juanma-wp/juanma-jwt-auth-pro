@@ -1,0 +1,13 @@
+[
+  "overview",
+  "configuration",
+  "cookies",
+  "cors",
+  "credentials",
+  "endpoints",
+  "errors",
+  "hooks",
+  "quick-start",
+  "refresh-tokens-and-rotation",
+  "sessions"
+]

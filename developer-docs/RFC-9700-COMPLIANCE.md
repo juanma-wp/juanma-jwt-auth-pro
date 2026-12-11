@@ -85,10 +85,10 @@ Resolution order inside the toolkit, later steps overriding earlier ones:
 1. Base defaults (`HttpOnly` true, `Secure` true, `SameSite` `Lax`, path `/`, empty domain).
 2. The environment row above, when auto-detect is on.
 3. The saved option `jwt_auth_cookie_config`.
-4. `JWT_AUTH_COOKIE_*` constants (`JWT_AUTH_COOKIE_SECURE`, `JWT_AUTH_COOKIE_SAMESITE`, `JWT_AUTH_COOKIE_PATH`, `JWT_AUTH_COOKIE_DOMAIN`, `JWT_AUTH_COOKIE_HTTPONLY`, `JWT_AUTH_COOKIE_LIFETIME`, `JWT_AUTH_COOKIE_AUTO_DETECT`, and the matching `ENABLED` / `NAME` constants).
-5. Filters `jwt_auth_cookie_config` and `jwt_auth_cookie_{field}`.
+4. `JWT_AUTH_COOKIE_*` constants that are applied to the cookie: `JWT_AUTH_COOKIE_SECURE`, `JWT_AUTH_COOKIE_SAMESITE`, `JWT_AUTH_COOKIE_PATH`, `JWT_AUTH_COOKIE_DOMAIN`, `JWT_AUTH_COOKIE_HTTPONLY`, and `JWT_AUTH_COOKIE_AUTO_DETECT`. The toolkit also copies `JWT_AUTH_COOKIE_NAME`, `JWT_AUTH_COOKIE_LIFETIME`, and `JWT_AUTH_COOKIE_ENABLED` onto the config array. Login, refresh, and logout do not use those three. The cookie name is `wp_jwt_refresh_token`, expiry is the refresh-token lifetime, and the cookie is set whether or not `enabled` is true.
+5. Filters `jwt_auth_cookie_config` and `jwt_auth_cookie_{field}`. These run after constants, so a filter overrides a constant for the same field. `jwt_auth_cookie_name`, `jwt_auth_cookie_lifetime`, and `jwt_auth_cookie_enabled` change only the config array.
 
-`wp_auth_jwt_set_cookie()` then applies `juanma_jwt_auth_pro_cookie_samesite` to the `SameSite` value. `SameSite=None` forces `Secure`, except on localhost in development.
+`wp_auth_jwt_set_cookie()` then applies `juanma_jwt_auth_pro_cookie_samesite` to the `SameSite` value. `SameSite=None` is sent only with `Secure`. On HTTP, including localhost, `None` is rewritten to `Lax`.
 
 These attributes keep the refresh token out of JavaScript when `HttpOnly` stays on, and they keep the browser from sending it on plain HTTP when `Secure` is on. The REST routes themselves do not refuse a non-TLS request. RFC 9700 [§2.6](https://www.rfc-editor.org/rfc/rfc9700#section-2.6) is about authorization-server metadata, end-to-end TLS to the resource server, and authorization **responses** (redirect URIs). It does not specify this cookie. This plugin does not issue OAuth authorization responses.
 
@@ -154,7 +154,7 @@ define( 'JMJAP_ACCESS_TTL', 3600 );      // seconds
 define( 'JMJAP_REFRESH_TTL', 2592000 );  // seconds
 ```
 
-There are no constants named `JWT_AUTH_ACCESS_TTL` or `JWT_AUTH_REFRESH_TTL`. Cookie overrides use the `JWT_AUTH_COOKIE_*` names listed above.
+There are no constants named `JWT_AUTH_ACCESS_TTL` or `JWT_AUTH_REFRESH_TTL`. Cookie attributes that change the refresh cookie use `JWT_AUTH_COOKIE_SECURE`, `JWT_AUTH_COOKIE_SAMESITE`, `JWT_AUTH_COOKIE_PATH`, `JWT_AUTH_COOKIE_DOMAIN`, `JWT_AUTH_COOKIE_HTTPONLY`, and `JWT_AUTH_COOKIE_AUTO_DETECT`. `JWT_AUTH_COOKIE_NAME`, `JWT_AUTH_COOKIE_LIFETIME`, and `JWT_AUTH_COOKIE_ENABLED` do not change the cookie that is set.
 
 Filters that exist:
 

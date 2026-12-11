@@ -1,5 +1,7 @@
 # JWT Auth Pro Plugin Restructuring Plan
 
+> Internal planning document. Not part of the public documentation and may be out of date.
+
 ## Executive Summary
 
 Based on best practices from experienced WordPress plugin developers (Birgit Pauli-Haack, Jon Surrell, Jonathan Bossenger), this plan restructures the JWT Auth Pro plugin repository to:

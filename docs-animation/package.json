@@ -2,7 +2,7 @@
   "name": "jwt-auth-lifecycle",
   "private": true,
   "scripts": {
-    "render": "remotion render src/index.ts Lifecycle ../DOCS/diagrams/animation/lifecycle.mp4 --width=800 --height=450 --browser-executable=/usr/bin/google-chrome"
+    "render": "remotion render src/index.ts Lifecycle ../developer-docs/diagrams/animation/lifecycle.mp4 --width=800 --height=450 --browser-executable=/usr/bin/google-chrome"
   },
   "dependencies": {
     "@remotion/cli": "4.0.241",

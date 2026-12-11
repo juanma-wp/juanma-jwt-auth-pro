@@ -30,9 +30,9 @@ a release asset or other built zip. Then uncomment:
 
 Modern JWT authentication with short-lived access tokens and HTTP-only refresh tokens (with rotation) for the WordPress REST API. Built for SPAs, mobile apps and headless WordPress.
 
-![Login, refresh rotation, rejected reuse, admin revoke, and logout](DOCS/diagrams/animation/lifecycle.gif)
+![Login, refresh rotation, rejected reuse, admin revoke, and logout](developer-docs/diagrams/animation/lifecycle.gif)
 
-The browser calls `jwt/v1` over HTTPS. On the WordPress server, the plugin uses the Strauss-prefixed toolkit and `JMJAP_SECRET` from `wp-config.php`. Refresh-token hashes live in the WordPress database. A Bearer token this plugin did not issue is left unchanged for other auth handlers. [Diagrams and the token-lifecycle animation](DOCS/diagrams.md).
+The browser calls `jwt/v1` over HTTPS. On the WordPress server, the plugin uses the Strauss-prefixed toolkit and `JMJAP_SECRET` from `wp-config.php`. Refresh-token hashes live in the WordPress database. A Bearer token this plugin did not issue is left unchanged for other auth handlers. [Diagrams and the token-lifecycle animation](developer-docs/diagrams.md).
 
 > Available on WordPress.org: https://wordpress.org/plugins/juanma-jwt-auth-pro/
 
@@ -93,17 +93,17 @@ define( 'JMJAP_ACCESS_TTL', 3600 );      // access token, seconds
 define( 'JMJAP_REFRESH_TTL', 2592000 );  // refresh token, seconds (30 days)
 ```
 
-The refresh cookie is `wp_jwt_refresh_token` (HttpOnly). Development HTTP uses `SameSite=Lax` without `Secure`: another port on the same host is same-site, so a localhost SPA works. `SameSite=None` is sent only together with `Secure`, and only for a cross-site HTTPS request. Production uses `SameSite=Strict`, `Secure`, and `Path=/wp-json/` when pretty permalinks are enabled. Plain permalinks (`?rest_route=`) use `Path=/`, because `/wp-json/` would not match that URL. See [Cookie configuration](DOCS/cookie-configuration.md).
+The refresh cookie is `wp_jwt_refresh_token` (HttpOnly). Development HTTP uses `SameSite=Lax` without `Secure`: another port on the same host is same-site, so a localhost SPA works. `SameSite=None` is sent only together with `Secure`, and only for a cross-site HTTPS request. Production uses `SameSite=Strict`, `Secure`, and `Path=/wp-json/` when pretty permalinks are enabled. Plain permalinks (`?rest_route=`) use `Path=/`, because `/wp-json/` would not match that URL. See [Cookie configuration](developer-docs/cookie-configuration.md).
 
 ## Documentation
 
-- [Authentication diagrams](DOCS/diagrams.md) — login, refresh, Bearer passthrough, revocation
-- [Development guide (wp-env, tests, linting)](DOCS/DEVELOPMENT.md)
-- [Cookie configuration](DOCS/cookie-configuration.md) · [CORS and cookies](DOCS/cors-and-cookies.md)
-- [Troubleshooting](DOCS/TROUBLESHOOTING.md)
-- [JavaScript client example](DOCS/advanced-usage.md)
-- [Dependency management (shared `wp-rest-auth-toolkit`)](DOCS/DEPENDENCY_MANAGEMENT.md)
-- [RFC 9700 compliance](DOCS/RFC-9700-COMPLIANCE.md) · [RFC 7009 compliance](DOCS/RFC-7009-COMPLIANCE.md)
+- [Authentication diagrams](developer-docs/diagrams.md) — login, refresh, Bearer passthrough, revocation
+- [Development guide (wp-env, tests, linting)](developer-docs/DEVELOPMENT.md)
+- [Cookie configuration](developer-docs/cookie-configuration.md) · [CORS and cookies](developer-docs/cors-and-cookies.md)
+- [Troubleshooting](developer-docs/TROUBLESHOOTING.md)
+- [JavaScript client example](developer-docs/advanced-usage.md)
+- [Dependency management (shared `wp-rest-auth-toolkit`)](developer-docs/DEPENDENCY_MANAGEMENT.md)
+- [RFC 9700 compliance](developer-docs/RFC-9700-COMPLIANCE.md) · [RFC 7009 compliance](developer-docs/RFC-7009-COMPLIANCE.md)
 - [Changelog](CHANGELOG.md)
 
 ## Requirements
@@ -118,7 +118,7 @@ Need OAuth2 authorization flows, scopes or an API proxy? See the companion plugi
 
 ## Contributing
 
-Issues and pull requests are welcome. See [DOCS/DEVELOPMENT.md](DOCS/DEVELOPMENT.md) to set up the environment and run the tests.
+Issues and pull requests are welcome. See [developer-docs/DEVELOPMENT.md](developer-docs/DEVELOPMENT.md) to set up the environment and run the tests.
 
 ## License
 
