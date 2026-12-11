@@ -66,6 +66,21 @@ class JuanMa_JWT_Auth_Pro_OpenAPI_Spec {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		$yaml_content = file_get_contents( $yaml_file );
 
+		// YAML accepts JSON strings as scalar values, including URLs with query strings.
+		$yaml_content = preg_replace_callback(
+			'/^  version:.*$/m',
+			static function () {
+				return '  version: ' . wp_json_encode( JMJAP_VERSION );
+			},
+			$yaml_content,
+			1
+		);
+		$yaml_content = str_replace(
+			'  - url: /wp-json/jwt/v1',
+			'  - url: ' . wp_json_encode( untrailingslashit( rest_url( self::REST_NAMESPACE ) ) ),
+			$yaml_content
+		);
+
 		// Send YAML content directly.
 		header( 'Content-Type: application/x-yaml' );
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped

@@ -1,18 +1,10 @@
 {
   "$schema": "https://playground.wordpress.net/blueprint-schema.json",
-  "meta": {
-    "title": "JuanMa JWT Auth Pro",
-    "description": "Installs the plugin from the main branch subdirectory, defines a demo JMJAP_SECRET, logs in, and opens Settings → JuanMa JWT Auth Pro. After the Strauss prefix is merged, this git checkout will not include vendor-prefixed/. Switch pluginData to a built zip URL before enabling the Playground badge.",
-    "categories": ["plugins", "demo"]
-  },
-  "preferredVersions": {
-    "php": "8.1",
-    "wp": "latest"
-  },
-  "landingPage": "/wp-admin/options-general.php?page=juanma-jwt-auth-pro",
+  "landingPage": "/wp-admin/options-general.php?page=juanma-jwt-auth-pro&tab=api-docs",
   "login": true,
-  "features": {
-    "networking": true
+  "preferredVersions": {
+    "php": "8.2",
+    "wp": "latest"
   },
   "steps": [
     {
@@ -24,16 +16,18 @@
     {
       "step": "installPlugin",
       "pluginData": {
-        "resource": "git:directory",
-        "url": "https://github.com/juanma-wp/juanma-jwt-auth-pro.git",
-        "ref": "main",
-        "path": "/plugin/juanma-jwt-auth-pro"
+        "resource": "wordpress.org/plugins",
+        "slug": "juanma-jwt-auth-pro"
+      },
+      "options": {
+        "activate": true
       }
     },
     {
-      "step": "login",
-      "username": "admin",
-      "password": "password"
+      "step": "setSiteOptions",
+      "options": {
+        "permalink_structure": "/%postname%/"
+      }
     }
   ]
 }

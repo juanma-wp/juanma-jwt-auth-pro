@@ -18,15 +18,7 @@
 [![WordPress.org](https://img.shields.io/badge/-WordPress.org-blue?logo=wordpress&logoColor=white)](https://wordpress.org/plugins/juanma-jwt-auth-pro/)
 [![Docs](https://img.shields.io/badge/Docs-blue)](https://jwt-auth-pro.juanma.codes/docs/)
 
-<!--
-Playground badge stays commented out until a stable built-zip URL exists.
-The blueprint at .wordpress-org/blueprints/blueprint.json installs the plugin
-from the main branch subdirectory, which works before Strauss. After Strauss
-merges, that checkout has no vendor-prefixed/ and the blueprint must point at
-a release asset or other built zip. Then uncomment:
-
 [![Try it in Playground](https://img.shields.io/badge/Try%20it%20in%20Playground-3858e9?logo=wordpress&logoColor=white)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/juanma-wp/juanma-jwt-auth-pro/main/.wordpress-org/blueprints/blueprint.json)
--->
 
 Modern JWT authentication with short-lived access tokens and HTTP-only refresh tokens (with rotation) for the WordPress REST API. Built for SPAs, mobile apps and headless WordPress.
 
