@@ -102,15 +102,19 @@ function renderBlog(md, posts = readPosts()) {
     const body = articleBody(post.content, md);
     const url = `${base}/blog/${post.slug}/`;
     const cover = post.cover ? `<img src="${escape(post.cover)}" alt="${escape(post.coverAlt || '')}" style="max-width:100%;height:auto" fetchpriority="high">` : '';
-    return { relative: `blog/${post.slug}/index.html`, html: fill(template, {
+    return { relative: `blog/${post.slug}/index.html`, post, html: fill(template, {
       TITLE: escape(post.title), DESCRIPTION: escape(post.description), URL: escape(url),
       IMAGE: escape(base + (post.cover || '/assets/og.png')), DATE: escape(post.date), DATE_LABEL: escape(dateLabel(post.date)),
       LEAD: escape(post.lead || post.description), APPLIES: post.applies ? `<span class="sep" aria-hidden="true">·</span><span class="applies" style="white-space:normal">${escape(post.applies)}</span>` : '',
       COVER: cover, CONTENT: body.content + relatedLinks(post, titles), TOC: body.toc
     }) };
   });
-  const cards = posts.map(post => `<li><a class="post-card" href="/blog/${post.slug}/"><p class="eyebrow">${escape(post.category || 'Guide')}</p><h2>${escape(post.title)}</h2><time class="card-date" datetime="${escape(post.date)}">${escape(dateLabel(post.date))}</time><p>${escape(post.description)}</p><span class="more">Read the guide →</span></a></li>`).join('\n');
-  files.push({ relative: 'blog/index.html', html: fill(index, { POSTS: cards }) });
+  const category = post => post.category || 'Guide';
+  const cards = posts.map(post => `<li data-category="${escape(category(post))}" data-search="${escape([post.title, post.description, category(post)].join(' '))}"><a class="post-card" href="/blog/${post.slug}/"><p class="eyebrow">${escape(category(post))}</p><h2>${escape(post.title)}</h2><time class="card-date" datetime="${escape(post.date)}">${escape(dateLabel(post.date))}</time><p>${escape(post.description)}</p><span class="more">Read the guide →</span></a></li>`).join('\n');
+  // Topic chips come from the articles themselves, newest category first.
+  const chips = [...new Set(posts.map(category))].sort((a, b) => a.localeCompare(b))
+    .map(name => `      <button type="button" class="chip" data-category="${escape(name)}" aria-pressed="false">${escape(name)}</button>`).join('\n');
+  files.push({ relative: 'blog/index.html', html: fill(index, { POSTS: cards, CATEGORIES: chips }) });
   return files;
 }
 

@@ -58,6 +58,14 @@ Use `##` headings for the automatic table of contents. Heading IDs are generated
 
 Renaming or removing a source does not delete the old hosted URL. Remove or redirect it separately when retiring an article. The sitemap is maintained separately.
 
+## Search
+
+`/search/` searches every documentation section and guide in the visitor's browser. The build writes `assets/search-index.json` from the generated HTML, one entry per `##` section with its heading anchor, so a result always links to a section that exists. Nothing is sent to a third party and no external service is involved.
+
+The field in the documentation menu and the one above the guide list are plain forms pointing at `/search/`, so they work without JavaScript. On the guide list, `assets/search.js` turns the field and the topic chips into instant filtering of the cards shown; the chips come from the `category` of each article. `assets/search.css` styles both.
+
+Writing affects search only through the content itself: use clear `##` headings, and keep `category` consistent between articles so the chips stay short.
+
 ## Build and check
 
 From the repository root, after `npm ci`:
@@ -67,7 +75,7 @@ npm run docs:build -- /absolute/path/to/site
 npm run docs:check -- /absolute/path/to/site
 ```
 
-The build writes the 11 `/docs/` pages, the articles in `blog/` and the `/blog/` index. It preserves their URLs, navigation, metadata and styling through the templates in `scripts/docs/templates/`. The home page is outside this build. The site must already contain its CSS, JavaScript and other assets. No command deploys the site.
+The build writes the 11 `/docs/` pages, the articles in `blog/`, the `/blog/` index, the `/search/` page and its index and assets. It preserves their URLs, navigation, metadata and styling through the templates in `scripts/docs/templates/`. The home page is outside this build. The site must already contain its CSS, JavaScript and other assets. No command deploys the site.
 
 The page list is explicit in `scripts/docs/pages.json`: only those documentation pages are published, in that order and under those titles. That order generates the Previous/Next pager at the end of every documentation page, so the Markdown sources carry no navigation markup and the build rejects a hand-written one. Keep the order in step with the documentation menu in the templates. Blog articles are discovered automatically. Templates contain layout and metadata; article prose belongs only in Markdown. Update templates when changing page titles, descriptions or navigation.
 
@@ -89,7 +97,7 @@ The job clones the latest hosted source before editing; it preserves home, asset
 
 To activate after merging this workflow, configure the GitHub Actions secret `SPACEFAST_TOKEN` with a Spacefast API key scoped to `spc_6bd95a54cd6b49ac88300e9cc9e21598`, permissions `spaces:read` and `spaces:write`. Configure expiry and rotation for that credential. Do not commit the key. A preview-only deploy token does not provide source-write access. The workflow fails clearly if the secret is missing, the branch is not main or Spacefast build settings have changed.
 
-Rendered `/docs/` and `/blog/` pages are synchronized. New documentation pages also need a template and an entry in `scripts/docs/pages.json` at the right position; maintain navigation and the site sitemap separately. Removing a page from the list does not delete its old public URL automatically.
+Rendered `/docs/`, `/blog/` and `/search/` pages are synchronized, together with `assets/search-index.json`, `assets/search.css` and `assets/search.js`. New documentation pages also need a template and an entry in `scripts/docs/pages.json` at the right position; maintain navigation and the site sitemap separately. Removing a page from the list does not delete its old public URL automatically.
 
 The GitHub secret is configured. Publication runs when this workflow is integrated into main; verify its first run and the live site.
 

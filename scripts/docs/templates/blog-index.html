@@ -22,6 +22,7 @@
 <link rel="preload" href="/assets/fonts/JetBrainsMono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <link rel="stylesheet" href="/assets/blog.css">
+<link rel="stylesheet" href="/assets/search.css">
 <script>
 /* Runs before first paint: marks that JavaScript is on, and applies the theme saved
    by the header toggle so the page never flashes the other theme. */
@@ -78,7 +79,20 @@
 </section>
 
 <div class="wrap index-wrap">
-  <ul class="post-list">
+  <form class="search-form" role="search" action="/search/" method="get" data-filter-form>
+    <label class="sr-only" for="guide-filter">Filter the guides</label>
+    <div class="search-field">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="guide-filter" type="search" name="q" placeholder="Filter these guides…" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="chips" role="group" aria-label="Filter by topic">
+      <button type="button" class="chip" data-category="" aria-pressed="true">All topics</button>
+{{CATEGORIES}}
+    </div>
+    <p class="search-count" role="status" aria-live="polite"></p>
+  </form>
+  <p class="doc-link">Looking for something specific? <a href="/search/">Search the whole site →</a></p>
+  <ul class="post-list" data-filter-list>
 {{POSTS}}
 </ul>
 </div>
@@ -100,6 +114,7 @@
 </footer>
 
 <script src="/assets/site.js" defer></script>
+<script src="/assets/search.js" defer></script>
 <!-- spacefast:body-end -->
 <script defer src="/__spacefast/sdk.js" data-spacefast-sdk="v1"></script>
 <!-- /spacefast:body-end -->

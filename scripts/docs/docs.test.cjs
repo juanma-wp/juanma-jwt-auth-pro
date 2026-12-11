@@ -215,3 +215,94 @@ test('article related links come from the front matter and are validated', t => 
     for (const link of article.links || []) assert.ok(readPosts().some(other => other.slug === link.slug), `${article.slug} -> ${link.slug}`);
   }
 });
+
+// Runs the published search script against a generated page in a DOM, with the
+// generated index served by a stubbed fetch, so the shipped file is the one tested.
+function searchPage(dir, relative, { query = '', index = true } = {}) {
+  const vm = require('node:vm');
+  const domino = require('@mixmark-io/domino');
+  const url = `https://jwt-auth-pro.juanma.codes/${relative.replace(/index\.html$/, '')}`;
+  const window = domino.createWindow(fs.readFileSync(path.join(dir, relative), 'utf8'), url);
+  const data = fs.readFileSync(path.join(dir, 'assets/search-index.json'), 'utf8');
+  const sandbox = {
+    window, document: window.document, console, URLSearchParams, encodeURIComponent, Promise,
+    location: { pathname: `/${relative.replace(/index\.html$/, '')}`, search: query ? `?q=${encodeURIComponent(query)}` : '' },
+    history: { replaceState() {} },
+    fetch: () => index ? Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(data)) })
+      : Promise.resolve({ ok: false, status: 404 })
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'assets/search.js'), 'utf8'), sandbox);
+  const document = window.document;
+  const type = (selector, value) => {
+    const input = document.querySelector(selector);
+    input.value = value;
+    const event = document.createEvent('Event');
+    event.initEvent('input', true, true);
+    input.dispatchEvent(event);
+  };
+  return { document, type, settled: new Promise(resolve => setImmediate(() => setImmediate(resolve))) };
+}
+
+test('site search ranks documentation sections, filters by kind and survives a missing index', async t => {
+  const dir = temporary(t);
+  build(dir);
+  const page = searchPage(dir, 'search/index.html', { query: 'cookie' });
+  await page.settled;
+  const hits = () => Array.from(page.document.querySelectorAll('#search-results li a'), a => a.getAttribute('href'));
+  assert.match(page.document.getElementById('search-count').textContent, /results for “cookie”/);
+  assert.ok(hits().length > 5);
+  assert.ok(hits()[0].startsWith('/docs/cookies/'), hits()[0]);
+  assert.ok(page.document.querySelector('#search-results mark'), 'matches are highlighted');
+  page.document.querySelector('.chip[data-kind="Guide"]').click();
+  assert.ok(hits().length);
+  assert.ok(hits().every(href => href.startsWith('/blog/')), 'the Guides chip keeps only articles');
+  page.type('#search-input', 'zzzqqq');
+  assert.match(page.document.getElementById('search-count').textContent, /No results/);
+  assert.equal(page.document.querySelectorAll('#search-results li').length, 0);
+
+  const broken = searchPage(dir, 'search/index.html', { query: 'cookie', index: false });
+  await broken.settled;
+  assert.match(broken.document.getElementById('search-count').textContent, /could not be loaded/);
+});
+
+test('the guide list filters by words and by topic without leaving the page', async t => {
+  const dir = temporary(t);
+  build(dir);
+  const page = searchPage(dir, 'blog/index.html');
+  await page.settled;
+  const cards = Array.from(page.document.querySelectorAll('[data-filter-list] > li'));
+  const visible = () => cards.filter(card => !card.hidden);
+  const count = () => page.document.querySelector('[data-filter-form] .search-count').textContent;
+  assert.equal(visible().length, cards.length);
+  assert.match(count(), new RegExp(`^${cards.length} guides$`));
+  page.type('#guide-filter', 'studio');
+  assert.ok(visible().length > 0 && visible().length < cards.length);
+  assert.ok(visible().every(card => /studio/i.test(card.getAttribute('data-search'))));
+  assert.match(count(), new RegExp(`of ${cards.length}$`));
+  page.type('#guide-filter', '');
+  const chip = page.document.querySelector('.chip[data-category="Local development"]');
+  chip.click();
+  assert.equal(chip.getAttribute('aria-pressed'), 'true');
+  assert.ok(visible().length);
+  assert.ok(visible().every(card => card.getAttribute('data-category') === 'Local development'));
+  page.document.querySelector('.chip[data-category=""]').click();
+  assert.equal(visible().length, cards.length);
+});
+
+test('every search entry points at a generated page and a real anchor', t => {
+  const domino = require('@mixmark-io/domino');
+  const dir = temporary(t);
+  build(dir);
+  const { entries } = JSON.parse(fs.readFileSync(path.join(dir, 'assets/search-index.json'), 'utf8'));
+  assert.equal(new Set(entries.map(entry => entry.url)).size, entries.length, 'no duplicate sections');
+  assert.ok(entries.some(entry => entry.kind === 'Docs') && entries.some(entry => entry.kind === 'Guide'));
+  for (const entry of entries) {
+    const [pathname, hash] = entry.url.split('#');
+    const file = path.join(dir, pathname.replace(/^\//, ''), 'index.html');
+    const document = domino.createWindow(fs.readFileSync(file, 'utf8')).document;
+    if (hash) assert.ok(document.getElementById(hash), `${entry.url}: missing anchor`);
+    assert.ok(entry.text.length > 0 || entry.heading, entry.url);
+    assert.ok(!/Read the guide →|Skip to content/.test(entry.text), `${entry.url}: navigation text indexed`);
+  }
+});
