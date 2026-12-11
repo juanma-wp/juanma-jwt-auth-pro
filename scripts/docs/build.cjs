@@ -34,6 +34,19 @@ function writePage(relative, html) {
     fs.writeFileSync(output, html);
   }
 }
+function writeAsset(relative) {
+  const source = path.join(root, 'assets', 'docs', relative);
+  const output = path.join(target, 'assets', 'docs', relative);
+  if (check) {
+    if (!fs.existsSync(output) || !fs.readFileSync(output).equals(fs.readFileSync(source))) {
+      console.error(`Out of date: ${output}`);
+      stale++;
+    }
+  } else {
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    fs.copyFileSync(source, output);
+  }
+}
 // The Previous/Next pager follows the documentation order declared in pages.json,
 // so the Markdown sources stay readable and the links cannot drift from the menu.
 const escape = md.utils.escapeHtml;
@@ -68,5 +81,6 @@ for (const file of blog) {
 }
 const search = buildSearch(indexed);
 for (const file of search) writePage(file.relative, file.html);
+writeAsset('wordpress-studio-demo-settings.png');
 console.log(`${pages.length} documentation pages, ${blog.length} blog pages and ${search.length} search files ${check ? 'checked' : 'built'}; ${stale} stale`);
 if (stale) process.exitCode = 1;
