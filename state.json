@@ -4,7 +4,7 @@
     },
     "tested": {
         "Behat Tests": "success",
-        "Integration Tests": "success"
+        "Integration Tests": "failure"
     },
     "minimum": {
         "Behat Tests": "success",
@@ -12,6 +12,6 @@
     },
     "trunk": {
         "Behat Tests": "success",
-        "Integration Tests": "success"
+        "Integration Tests": "failure"
     }
 }
