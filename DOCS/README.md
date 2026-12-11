@@ -16,6 +16,39 @@ This directory is the source of the public website documentation. Edit the Markd
 - [CORS](cors.md)
 - [Hooks and filters](hooks.md)
 
+## Publishing a blog article
+
+Create `DOCS/blog/my-article.md`. The filename becomes `/blog/my-article/`; use lowercase words separated by hyphens and keep it stable after publication.
+
+Start with JSON metadata between `---` lines, followed by Markdown:
+
+````markdown
+---
+{
+  "title": "My new guide",
+  "date": "2026-12-11",
+  "description": "A short summary for the blog index and search engines.",
+  "category": "Tutorial",
+  "cover": "/assets/my-cover.webp",
+  "coverAlt": "Description of the cover image"
+}
+---
+
+Opening paragraph.
+
+## First step
+
+Write the article here.
+````
+
+`title`, `date` (`YYYY-MM-DD`) and `description` are required. `category`, `cover` and `coverAlt` are optional; omit the cover fields when no image is needed. The image must already exist in the site's `/assets/` directory: this workflow does not upload images. `lead` optionally overrides the introductory summary, and `applies` adds a version note beside the date. JSON strings require double quotes; escape any embedded quotes.
+
+Run the build and tests below, then merge the article into `main`. The same workflow publishes its page and updates the blog index, newest date first. No template or page-list edit is required. Dates control order, not scheduling: every article in this folder is published, even with a future date. Keep drafts outside `DOCS/blog/`.
+
+Use `##` headings for the automatic table of contents. Heading IDs are generated with numeric suffixes for duplicates; existing HTML IDs and fragment links are preserved. Markdown and trusted inline HTML are supported. Existing articles were migrated from the live site with their original URLs and content. Do not rerun `import-blog.cjs` for normal editing.
+
+Renaming or removing a source does not delete the old hosted URL. Remove or redirect it separately when retiring an article. The sitemap is maintained separately.
+
 ## Build and check
 
 From the repository root, after `npm ci`:
@@ -25,9 +58,9 @@ npm run docs:build -- /absolute/path/to/site
 npm run docs:check -- /absolute/path/to/site
 ```
 
-The build only writes the 11 `/docs/` pages. It preserves their URLs, navigation, metadata and styling through the templates in `scripts/docs/templates/`. Home and blog articles are outside this build. The site must already contain its CSS, JavaScript and other assets. No command deploys the site.
+The build writes the 11 `/docs/` pages, the articles in `blog/` and the `/blog/` index. It preserves their URLs, navigation, metadata and styling through the templates in `scripts/docs/templates/`. The home page is outside this build. The site must already contain its CSS, JavaScript and other assets. No command deploys the site.
 
-The page list is explicit in `scripts/docs/pages.json`: only those pages are published. Templates contain layout and metadata; article prose belongs only in Markdown. Update templates when changing page titles, descriptions or navigation.
+The page list is explicit in `scripts/docs/pages.json`: only those documentation pages are published. Blog articles are discovered automatically. Templates contain layout and metadata; article prose belongs only in Markdown. Update templates when changing page titles, descriptions or navigation.
 
 Markdown supports inline HTML for existing styled tables and callouts. Code examples use fenced `jwt-example` blocks with JSON metadata (`id` and `title`) to preserve copy buttons and anchors. Keep existing IDs stable. Never import untrusted HTML.
 
@@ -41,13 +74,13 @@ node scripts/docs/verify-migration.cjs /absolute/path/to/site c3fc1b4
 
 ## Automatic publication
 
-`.github/workflows/docs.yml` builds and tests changes to `DOCS/`, `scripts/docs/`, the npm manifests and the workflow itself. Pull requests produce an HTML artifact only. Pushes to `main` and manual runs on `main` synchronize those 11 generated HTML files with the existing Spacefast hosted repository. Spacefast already has production auto-deploy enabled for its `main` branch.
+`.github/workflows/docs.yml` builds and tests changes to `DOCS/`, `scripts/docs/`, the npm manifests and the workflow itself. Pull requests produce an HTML artifact only. Pushes to `main` and manual runs on `main` synchronize the generated documentation and blog HTML files with the existing Spacefast hosted repository. Spacefast already has production auto-deploy enabled for its `main` branch.
 
-The job clones the latest hosted source before editing; it preserves home, blog and assets. It uses a normal fast-forward push, never a force push. Concurrent edits make the job fail rather than overwrite newer source. A source-sync success means deployment was requested, not that the live site has been verified; check the Spacefast build and the live page.
+The job clones the latest hosted source before editing; it preserves home, assets and files outside the generated page list. It uses a normal fast-forward push, never a force push. Concurrent edits make the job fail rather than overwrite newer source. A source-sync success means deployment was requested, not that the live site has been verified; check the Spacefast build and the live page.
 
 To activate after merging this workflow, configure the GitHub Actions secret `SPACEFAST_TOKEN` with a Spacefast API key scoped to `spc_6bd95a54cd6b49ac88300e9cc9e21598`, permissions `spaces:read` and `spaces:write`. Configure expiry and rotation for that credential. Do not commit the key. A preview-only deploy token does not provide source-write access. The workflow fails clearly if the secret is missing, the branch is not main or Spacefast build settings have changed.
 
-Only rendered `/docs/` pages are synchronized. New pages also need a template and an entry in `scripts/docs/pages.json`; maintain navigation and the site sitemap separately. Removing a page from the list does not delete its old public URL automatically.
+Rendered `/docs/` and `/blog/` pages are synchronized. New documentation pages also need a template and an entry in `scripts/docs/pages.json`; maintain navigation and the site sitemap separately. Removing a page from the list does not delete its old public URL automatically.
 
 The GitHub secret is configured. Publication runs when this workflow is integrated into main; verify its first run and the live site.
 
@@ -55,4 +88,4 @@ References: [Spacefast Git deployment](https://spacefast.com/docs/git/) and [pus
 
 ## Development and history
 
-Maintainer references, diagrams and historical notes live in [developer-docs](../developer-docs/README.md). This folder contains only the website documentation and this index.
+Maintainer references, diagrams and historical notes live in [developer-docs](../developer-docs/README.md). This folder contains the public documentation, blog articles and this authoring index.

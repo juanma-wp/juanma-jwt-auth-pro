@@ -17,7 +17,7 @@ const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', st
 const commit = dir => git(['-c', 'user.name=Test', '-c', 'user.email=test@example.test', 'commit', '-m', 'Fixture'], dir);
 
 test('DOCS contains only the published Markdown and its index', () => {
-  assert.deepEqual(fs.readdirSync(path.join(root, 'DOCS')).sort(), [...pages.map(p => p + '.md'), 'README.md'].sort());
+  assert.deepEqual(fs.readdirSync(path.join(root, 'DOCS')).sort(), [...pages.map(p => p + '.md'), 'README.md', 'blog'].sort());
 });
 test('build is deterministic and check detects a stale or missing page', t => {
   const dir = temporary(t);
@@ -107,4 +107,64 @@ test('a concurrent hosted source change rejects a normal push without losing tha
   git(['add', '.'], second); commit(second); git(['push', 'origin', 'main'], second);
   assert.throws(() => git(['push', 'origin', 'HEAD:refs/heads/main'], first));
   assert.equal(git(['--git-dir', remote, 'show', 'main:index.html'], base), 'newer home');
+});
+
+test('new Markdown articles are discovered, sorted and rendered without a manifest edit', t => {
+  const { readPosts, renderBlog } = require('./blog.cjs');
+  const dir = temporary(t);
+  const metadata = { title: 'A "quoted" <title>', date: '2026-12-11', description: 'Summary & details', cover: '/assets/cover.webp', coverAlt: 'A <cover>' };
+  fs.writeFileSync(path.join(dir, 'new-guide.md'), `---\n${JSON.stringify(metadata)}\n---\n\n## Start\n\nExample\n\n## Start\n\nSecond section\n`);
+  fs.writeFileSync(path.join(dir, 'older.md'), `---\n${JSON.stringify({ ...metadata, date: '2026-12-01' })}\n---\n\nOlder article\n`);
+  const posts = readPosts(dir);
+  assert.deepEqual(posts.map(post => post.slug), ['new-guide', 'older']);
+  const files = renderBlog(new (require('markdown-it'))({ html: true }), posts);
+  assert.deepEqual(files.map(file => file.relative), ['blog/new-guide/index.html', 'blog/older/index.html', 'blog/index.html']);
+  const document = require('@mixmark-io/domino').createWindow(files[0].html).document;
+  assert.equal(document.querySelector('h1').textContent, metadata.title);
+  assert.equal(document.querySelector('meta[name="description"]').content, metadata.description);
+  assert.equal(document.querySelector('meta[property="og:description"]').content, metadata.description);
+  assert.equal(document.querySelector('link[rel="canonical"]').getAttribute('href'), 'https://jwt-auth-pro.juanma.codes/blog/new-guide/');
+  assert.equal(document.querySelector('meta[property="og:image"]').content, 'https://jwt-auth-pro.juanma.codes/assets/cover.webp');
+  assert.equal(document.querySelector('.post-hero img').getAttribute('alt'), metadata.coverAlt);
+  assert.ok(document.getElementById('start'));
+  assert.ok(document.getElementById('start-2'));
+  assert.deepEqual(Array.from(document.querySelectorAll('.toc a'), a => a.getAttribute('href')), ['#start', '#start-2']);
+  assert.ok(files[2].html.indexOf('/blog/new-guide/') < files[2].html.indexOf('/blog/older/'));
+});
+
+test('invalid article metadata and unsafe slugs or covers fail the build', () => {
+  const { parsePost } = require('./blog.cjs');
+  const good = { title: 'Guide', date: '2026-12-11', description: 'Summary' };
+  const source = meta => `---\n${JSON.stringify(meta)}\n---\n\nBody`;
+  for (const meta of [{ ...good, title: '' }, { ...good, description: undefined }, { ...good, date: '2026-02-30' }, { ...good, date: '2026-2-1' }, { ...good, cover: 'javascript:alert(1)' }, { ...good, cover: '/assets/../secret.png' }]) {
+    assert.throws(() => parsePost(source(meta), 'guide'));
+  }
+  assert.throws(() => parsePost(source(good), '../guide'), /slug/);
+  assert.throws(() => parsePost('No metadata', 'guide'), /front matter/);
+  assert.throws(() => parsePost(source(good).replace('Body', ''), 'guide'), /Empty/);
+});
+
+test('blog pages and index are synchronized and missing articles fail validation', t => {
+  const dir = temporary(t);
+  build(dir);
+  const files = filesFrom(dir);
+  const blog = files.filter(file => file.relative.startsWith('blog/'));
+  assert.equal(blog.length, require('./blog.cjs').readPosts().length + 1);
+  assert.ok(blog.some(file => file.relative === 'blog/index.html'));
+  fs.unlinkSync(path.join(dir, blog[1].relative));
+  assert.throws(() => filesFrom(dir), /ENOENT/);
+});
+
+test('every generated article table of contents resolves and duplicate IDs are rejected', t => {
+  const { articleBody } = require('./blog.cjs');
+  const md = new (require('markdown-it'))({ html: true });
+  assert.throws(() => articleBody('<h2 id="same">One</h2>\n<h2 id="same">Two</h2>', md), /Duplicate/);
+  const dir = temporary(t);
+  build(dir);
+  for (const file of filesFrom(dir).filter(file => file.relative.startsWith('blog/'))) {
+    const document = require('@mixmark-io/domino').createWindow(file.contents.toString()).document;
+    for (const a of document.querySelectorAll('.toc a')) {
+      assert.ok(document.getElementById(a.getAttribute('href').slice(1)), `${file.relative}: ${a.outerHTML}`);
+    }
+  }
 });

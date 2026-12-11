@@ -19,13 +19,10 @@ const args = process.argv.slice(2);
 const check = args.includes('--check');
 const target = args.find(arg => arg !== '--check');
 if (!target) throw new Error('Usage: npm run docs:build -- SITE_DIRECTORY [--check]');
+const { renderBlog } = require('./blog.cjs');
 let stale = 0;
-for (const slug of pages) {
-  const template = fs.readFileSync(path.join(__dirname, 'templates', slug + '.html'), 'utf8');
-  if (template.split('{{CONTENT}}').length !== 2) throw new Error(`Invalid template: ${slug}`);
-  const content = fs.readFileSync(path.join(root, 'DOCS', slug + '.md'), 'utf8');
-  const html = template.replace('{{CONTENT}}', () => md.render(content));
-  const output = path.resolve(target, 'docs', slug === 'overview' ? '' : slug, 'index.html');
+function writePage(relative, html) {
+  const output = path.resolve(target, relative);
   if (check) {
     if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== html) {
       console.error(`Out of date: ${output}`);
@@ -36,5 +33,14 @@ for (const slug of pages) {
     fs.writeFileSync(output, html);
   }
 }
-console.log(`${pages.length} documentation pages ${check ? 'checked' : 'built'}; ${stale} stale`);
+for (const slug of pages) {
+  const template = fs.readFileSync(path.join(__dirname, 'templates', slug + '.html'), 'utf8');
+  if (template.split('{{CONTENT}}').length !== 2) throw new Error(`Invalid template: ${slug}`);
+  const content = fs.readFileSync(path.join(root, 'DOCS', slug + '.md'), 'utf8');
+  const html = template.replace('{{CONTENT}}', () => md.render(content));
+  writePage(`docs/${slug === 'overview' ? '' : slug + '/'}index.html`, html);
+}
+const blog = renderBlog(md);
+for (const file of blog) writePage(file.relative, file.html);
+console.log(`${pages.length} documentation pages and ${blog.length} blog pages ${check ? 'checked' : 'built'}; ${stale} stale`);
 if (stale) process.exitCode = 1;
