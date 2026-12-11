@@ -13,6 +13,8 @@ JWT authentication for the WordPress REST API, with short-lived access tokens an
 
 == Description ==
 
+**[Documentation](https://jwt-auth-pro.juanma.codes/docs/) · [Guides](https://jwt-auth-pro.juanma.codes/blog/) · [Examples](https://juanma-wp.github.io/juanma-jwt-auth-pro-examples/) · [Try it locally](https://jwt-auth-pro.juanma.codes/docs/try/)**
+
 **JuanMa JWT Auth Pro** lets a front end or app that runs outside WordPress (a headless or decoupled site, a single-page app or a mobile app) log users in with their WordPress username and password, and then call the WordPress REST API as that user.
 
 It keeps that login both secure and convenient: the token your app sends with each request expires quickly, while a second token, kept out of reach of JavaScript, lets the user stay logged in without typing the password again.
@@ -42,6 +44,8 @@ It keeps that login both secure and convenient: the token your app sends with ea
 
 The plugin's settings page also has an **API Documentation** tab with the full API reference.
 
+The same steps, with the requests written out for `curl` and `fetch`, are in the [Quick start](https://jwt-auth-pro.juanma.codes/docs/quick-start/) on the plugin site.
+
 = Key features =
 
 * Short-lived access tokens and refresh tokens in HTTP-only cookies
@@ -50,9 +54,17 @@ The plugin's settings page also has an **API Documentation** tab with the full A
 * CORS settings with a list of allowed origins, for front ends on another domain
 * Sessions stored in the database, with the IP address and user agent of each login
 
-= Links =
+= Documentation, guides and examples =
 
-* Source code and documentation: [github.com/juanma-wp/juanma-jwt-auth-pro](https://github.com/juanma-wp/juanma-jwt-auth-pro)
+Everything below lives on the plugin site, [jwt-auth-pro.juanma.codes](https://jwt-auth-pro.juanma.codes/), except the example front ends and the source code.
+
+* [Documentation](https://jwt-auth-pro.juanma.codes/docs/): every endpoint, error code, cookie rule, CORS setting, constant and filter.
+* [Quick start](https://jwt-auth-pro.juanma.codes/docs/quick-start/): install, set the secret, and make the first calls with `curl` or `fetch`.
+* [Try it in WordPress Studio](https://jwt-auth-pro.juanma.codes/docs/try/): a ready-made local site with a demo account, to see the real API response and inspect the refresh cookie in your browser.
+* [Use with an AI agent](https://jwt-auth-pro.juanma.codes/docs/agents/): a prompt that sets that demo up and checks the whole token lifecycle from a terminal.
+* [Guides](https://jwt-auth-pro.juanma.codes/blog/): step-by-step setups, front ends on another origin, and the security practices behind the plugin.
+* [Examples](https://juanma-wp.github.io/juanma-jwt-auth-pro-examples/): two working apps you can open and then point at your own site — Fieldnote, a course members area, and Harbor, an account screen that lists and revokes connected sessions. [Source](https://github.com/juanma-wp/juanma-jwt-auth-pro-examples).
+* [Source code](https://github.com/juanma-wp/juanma-jwt-auth-pro) and [changelog](https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/main/CHANGELOG.md).
 
 == Installation ==
 
@@ -167,7 +179,9 @@ Changing a password now revokes that user's refresh sessions. Saved token lifeti
 
 == Support ==
 
-For support and documentation, visit: https://github.com/juanma-wp/jwt-auth-pro-wp-rest-api
+* [Documentation](https://jwt-auth-pro.juanma.codes/docs/) and [guides](https://jwt-auth-pro.juanma.codes/blog/) on the plugin site, [jwt-auth-pro.juanma.codes](https://jwt-auth-pro.juanma.codes/).
+* Questions about using the plugin: the [support forum](https://wordpress.org/support/plugin/juanma-jwt-auth-pro/) for this plugin.
+* Bugs and feature requests: [GitHub issues](https://github.com/juanma-wp/juanma-jwt-auth-pro/issues).
 
 == Privacy Policy ==
 
