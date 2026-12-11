@@ -14,9 +14,13 @@ function filesFrom(directory) {
     return `docs/${slug === 'overview' ? '' : slug + '/'}index.html`;
   });
   const blog = ['blog/index.html', ...readPosts().map(post => `blog/${post.slug}/index.html`)];
-  return [...documentation, ...blog].map(relative => {
+  const search = ['search/index.html', 'assets/search-index.json', 'assets/search.css', 'assets/search.js'];
+  return [...documentation, ...blog, ...search].map(relative => {
     const contents = fs.readFileSync(path.join(directory, relative));
-    if (!contents.toString('utf8').includes('<!doctype html>')) throw new Error(`Not an HTML document: ${relative}`);
+    const text = contents.toString('utf8');
+    if (relative.endsWith('.html') && !text.includes('<!doctype html>')) throw new Error(`Not an HTML document: ${relative}`);
+    if (relative.endsWith('.json') && !Array.isArray(JSON.parse(text).entries)) throw new Error(`Not a search index: ${relative}`);
+    if (!text.trim()) throw new Error(`Empty file: ${relative}`);
     return { relative, contents };
   });
 }

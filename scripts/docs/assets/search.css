@@ -1,0 +1,26 @@
+/* Search field, topic chips and results. Uses the site theme tokens only. */
+.search-form{display:grid;gap:.9rem;margin:0 0 2rem}
+.search-field{display:flex;align-items:center;gap:.6rem;border:2px solid var(--ink);border-radius:8px;background:var(--paper);padding:.55rem .9rem}
+.search-field svg{flex:none;opacity:.7}
+.search-field input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font-family:var(--sans);font-size:1rem;padding:.35rem 0}
+.search-field input::placeholder{color:var(--muted);opacity:1}
+.search-field input:focus{outline:none}
+.search-field:focus-within{box-shadow:4px 4px 0 var(--hard-shadow)}
+.search-field button{flex:none;border:0;background:transparent;color:var(--muted);font-family:var(--mono);font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;padding:.35rem .2rem}
+.search-field button:hover{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:0;padding:0}
+.chip{border:2px solid var(--rule);border-radius:999px;background:transparent;color:var(--muted);font-family:var(--mono);font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:.35rem .8rem;cursor:pointer}
+.chip:hover{border-color:var(--ink);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--surface);border-color:var(--surface);color:var(--on-surface)}
+.search-count{font-family:var(--mono);font-size:.82rem;color:var(--muted);margin:0}
+.search-results{list-style:none;margin:0;padding:0;display:grid;gap:1rem}
+.search-hit{display:block;border:2px solid var(--ink);border-radius:8px;background:var(--paper);padding:1.1rem 1.3rem;text-decoration:none;transition:box-shadow .15s,transform .15s}
+.search-hit:hover{box-shadow:6px 6px 0 var(--hard-shadow);transform:translate(-2px,-2px);color:var(--ink)}
+.search-hit .where{font-family:var(--mono);font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 .3rem}
+.search-hit h2{font-size:1.15rem;margin:0 0 .45rem}
+.search-hit p{margin:0;color:var(--ink)}
+.search-hit mark{background:var(--code-tint);color:inherit;font-weight:700;padding:0 .1em;border-radius:2px}
+.docs-search{margin:0 0 1rem}
+.docs-search .search-field{padding:.4rem .7rem}
+.docs-search .search-field input{font-size:.92rem}
+html:not(.js) .chips,html:not(.js) .search-count,html:not(.js) .search-field button{display:none}

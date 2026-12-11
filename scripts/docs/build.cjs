@@ -20,6 +20,7 @@ const check = args.includes('--check');
 const target = args.find(arg => arg !== '--check');
 if (!target) throw new Error('Usage: npm run docs:build -- SITE_DIRECTORY [--check]');
 const { renderBlog } = require('./blog.cjs');
+const { buildSearch } = require('./search.cjs');
 let stale = 0;
 function writePage(relative, html) {
   const output = path.resolve(target, relative);
@@ -50,6 +51,7 @@ function pager(index) {
     : '<span></span>';
   return `<div class="next-prev">${link(pages[index - 1], 'Previous', '')}${link(pages[index + 1], 'Next', ' class="r"')}</div>\n`;
 }
+const indexed = [];
 pages.forEach((page, index) => {
   const template = fs.readFileSync(path.join(__dirname, 'templates', page.slug + '.html'), 'utf8');
   if (template.split('{{CONTENT}}').length !== 2) throw new Error(`Invalid template: ${page.slug}`);
@@ -57,8 +59,14 @@ pages.forEach((page, index) => {
   if (content.includes('next-prev')) throw new Error(`Remove the hand-written pager from DOCS/${page.slug}.md; the build generates it`);
   const html = template.replace('{{CONTENT}}', () => md.render(content) + pager(index));
   writePage(`${docsPath(page.slug)}index.html`, html);
+  indexed.push({ url: `/${docsPath(page.slug)}`, title: page.title, kind: 'Docs', html });
 });
 const blog = renderBlog(md);
-for (const file of blog) writePage(file.relative, file.html);
-console.log(`${pages.length} documentation pages and ${blog.length} blog pages ${check ? 'checked' : 'built'}; ${stale} stale`);
+for (const file of blog) {
+  writePage(file.relative, file.html);
+  if (file.post) indexed.push({ url: `/blog/${file.post.slug}/`, title: file.post.title, kind: 'Guide', category: file.post.category, html: file.html });
+}
+const search = buildSearch(indexed);
+for (const file of search) writePage(file.relative, file.html);
+console.log(`${pages.length} documentation pages, ${blog.length} blog pages and ${search.length} search files ${check ? 'checked' : 'built'}; ${stale} stale`);
 if (stale) process.exitCode = 1;
