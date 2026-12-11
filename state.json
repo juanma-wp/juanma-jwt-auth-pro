@@ -3,7 +3,7 @@
         "Unit Tests": "success"
     },
     "tested": {
-        "Behat Tests": "failure",
+        "Behat Tests": "success",
         "Integration Tests": "failure"
     },
     "minimum": {
@@ -11,7 +11,7 @@
         "Integration Tests": "success"
     },
     "trunk": {
-        "Behat Tests": "failure",
+        "Behat Tests": "success",
         "Integration Tests": "failure"
     }
 }
