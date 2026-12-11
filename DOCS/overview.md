@@ -43,17 +43,17 @@ Revoking one session stops it from being refreshed, and an access token already 
 
 ## Where to look
 
-*   [**Try it in Playground**Open a ready-to-use WordPress sandbox and call the API.](/docs/try/)
-*   [**Quick start**Install, set the secret, make the first calls.](/docs/quick-start/)
-*   [**Endpoints**Every route, with request, response and errors.](/docs/endpoints/)
-*   [**Credentials**Which passwords `/token` accepts.](/docs/credentials/)
-*   [**Errors**Error body and every error code by route.](/docs/errors/)
-*   [**Cookies**SameSite, Secure and path in each environment.](/docs/cookies/)
-*   [**Refresh tokens and rotation**Storage, rotation, and what revocation does.](/docs/refresh-tokens-and-rotation/)
-*   [**Sessions**The Sessions screen, profile section and password changes.](/docs/sessions/)
-*   [**Settings and constants**Secret, lifetimes, tabs, uninstall.](/docs/configuration/)
-*   [**CORS**The allow-list for front ends on another origin.](/docs/cors/)
-*   [**Hooks and filters**Every filter the plugin applies.](/docs/hooks/)
+*   [**Try it in Playground**](/docs/try/) Open a ready-to-use WordPress sandbox and call the API.
+*   [**Quick start**](/docs/quick-start/) Install, set the secret, make the first calls.
+*   [**Endpoints**](/docs/endpoints/) Every route, with request, response and errors.
+*   [**Credentials**](/docs/credentials/) Which passwords `/token` accepts.
+*   [**Errors**](/docs/errors/) Error body and every error code by route.
+*   [**Cookies**](/docs/cookies/) SameSite, Secure and path in each environment.
+*   [**Refresh tokens and rotation**](/docs/refresh-tokens-and-rotation/) Storage, rotation, and what revocation does.
+*   [**Sessions**](/docs/sessions/) The Sessions screen, profile section and password changes.
+*   [**Settings and constants**](/docs/configuration/) Secret, lifetimes, tabs, uninstall.
+*   [**CORS**](/docs/cors/) The allow-list for front ends on another origin.
+*   [**Hooks and filters**](/docs/hooks/) Every filter the plugin applies.
 
 Step-by-step setups, with test results, are in the [guides](/blog/): [WordPress Studio](/blog/jwt-auth-pro-with-wordpress-studio/), [wp-env](/blog/jwt-auth-pro-with-wp-env/) and [HTTP and HTTPS front ends](/blog/frontend-wordpress-http-https/).
 
