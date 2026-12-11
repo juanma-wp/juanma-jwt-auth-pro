@@ -6,7 +6,7 @@
  * Version: 1.4.1
  * Author: Juan Manuel Garrido
  * Author URI: https://juanma.codes
- * Plugin URI: https://github.com/juanma-wp/jwt-auth-pro-wp-rest-api
+ * Plugin URI: https://jwt-auth-pro.juanma.codes/
  * Text Domain: juanma-jwt-auth-pro
  * Requires at least: 6.2
  * Requires PHP: 7.4
