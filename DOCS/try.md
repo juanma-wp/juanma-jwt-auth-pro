@@ -12,6 +12,8 @@ Create a local WordPress site with the plugin, a signing secret and a demo accou
 
 <p>Studio uses HTTP for a default <code>localhost</code> site. The refresh cookie is still HTTP-only there, but it will not have the <code>Secure</code> attribute. To check that production-style attribute too, turn on HTTPS for the site: open the site menu → <strong>Settings</strong> → <strong>Local domain</strong>, enable <strong>Use custom domain</strong>, keep or enter a name ending in <code>.local</code>, turn on <strong>Enable HTTPS</strong>, and save. Studio may ask for your computer password and to trust its local certificate once. See <a href="https://wordpress.studio/docs/ssl-in-studio/">Studio’s HTTPS setup</a>.</p>
 
+<figure class="shot"><img src="/assets/docs/wordpress-studio-demo-settings.png" width="1624" height="1124" alt="WordPress Studio Site settings showing the site name JuanMa JWT Auth Pro Demo, a custom .local domain, and Enable HTTPS turned on." loading="lazy"><figcaption>Set the demo site name and enable HTTPS in the site’s settings.</figcaption></figure>
+
 <p>Want to try it without installing an app? <a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/juanma-wp/juanma-jwt-auth-pro/main/assets/blueprints/blueprint.json" target="_blank" rel="noopener">Open the Playground demo</a>. Playground runs PHP in WebAssembly and keeps cookies in its own runtime, so use Studio when you want to inspect browser cookie behavior.</p>
 
 </section>
