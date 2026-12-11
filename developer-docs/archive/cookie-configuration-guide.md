@@ -1,5 +1,7 @@
 # Cookie Configuration Guide
 
+> Archived. Describes earlier plugin versions. The current reference is [../cookie-configuration.md](../cookie-configuration.md) and <https://jwt-auth-pro.juanma.codes/docs/cookies/>.
+
 Complete guide to understanding and configuring JWT refresh token cookies in JWT Auth Pro.
 
 ## Table of Contents
@@ -99,8 +101,8 @@ HttpOnly
 - Even if malicious JavaScript runs on your site, it cannot steal the refresh token
 
 **Configuration:**
-- **Always enabled** by default
-- Can only be disabled in `WP_DEBUG` mode (not recommended)
+- On by default
+- A saved cookie option can turn it off only when `WP_DEBUG` is true. `JWT_AUTH_COOKIE_HTTPONLY` and the `jwt_auth_cookie_httponly` filter can turn it off without that. Leaving it on keeps the refresh token out of JavaScript.
 
 ---
 

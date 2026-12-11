@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings and constants | Docs | JuanMa JWT Auth Pro</title>
+<meta name="description" content="JuanMa JWT Auth Pro settings: the JMJAP_SECRET signing key, access and refresh token lifetimes, the settings tabs, wp-config constants and what uninstall removes.">
+<meta name="author" content="Juanma Garrido">
+<meta name="theme-color" content="#FEFDF0">
+<meta name="theme-color" content="#0F1C2E" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Settings and constants | JuanMa JWT Auth Pro docs">
+<meta property="og:description" content="JuanMa JWT Auth Pro settings: the JMJAP_SECRET signing key, access and refresh token lifetimes, the settings tabs, wp-config constants and what uninstall removes.">
+<meta property="og:url" content="https://jwt-auth-pro.juanma.codes/docs/configuration/">
+<meta property="og:image" content="https://jwt-auth-pro.juanma.codes/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://jwt-auth-pro.juanma.codes/docs/configuration/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" media="(prefers-color-scheme: light)">
+<link rel="icon" href="/favicon-dark-32.png" type="image/png" sizes="32x32" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+<link rel="preload" href="/assets/fonts/JetBrainsMono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/blog.css">
+<link rel="stylesheet" href="/assets/docs.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Settings and constants", "description": "JuanMa JWT Auth Pro settings: the JMJAP_SECRET signing key, access and refresh token lifetimes, the settings tabs, wp-config constants and what uninstall removes.", "url": "https://jwt-auth-pro.juanma.codes/docs/configuration/", "author": {"@type": "Person", "name": "Juanma Garrido", "url": "https://juanma.codes"}, "about": {"@type": "SoftwareApplication", "name": "JuanMa JWT Auth Pro"}}</script>
+<script>
+/* Runs before first paint: marks that JavaScript is on, and applies the theme saved
+   by the header toggle so the page never flashes the other theme. */
+(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("jwt-theme");if(t==="light"||t==="dark")d.setAttribute("data-theme",t)}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/" aria-label="JuanMa JWT Auth Pro, home">
+      <img class="logo-on-light" src="/assets/logo-light.svg" alt="" width="34" height="38">
+      <img class="logo-on-dark" src="/assets/logo-dark.svg" alt="" width="34" height="38">
+      <span>JuanMa <b>JWT</b> Auth Pro</span>
+    </a>
+    <button type="button" class="theme-toggle" aria-pressed="false" aria-label="Switch to dark theme" title="Switch to dark theme">
+      <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav">
+      <svg class="icon-menu" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="icon-close" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="sr-only">Menu</span>
+    </button>
+    <nav class="site-nav" id="site-nav" aria-label="Site">
+      <ul>
+        <li><a href="/#flow">Token flow</a></li>
+        <li><a href="/#quick-start">Quick start</a></li>
+        <li><a href="/#sessions">Sessions</a></li>
+        <li><a href="/#endpoints">Endpoints</a></li>
+        <li><a href="/docs/" aria-current="page">Docs</a></li>
+        <li><a href="/blog/">Guides</a></li>
+        <li><a href="/#faq">FAQ</a></li>
+        <li class="nav-cta-item"><a class="btn btn-small" href="https://wordpress.org/plugins/juanma-jwt-auth-pro/">Get the plugin</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn-small header-cta" href="https://wordpress.org/plugins/juanma-jwt-auth-pro/">Get the plugin</a>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="post-hero docs-hero" aria-labelledby="post-title">
+    <div class="wrap">
+      <p class="crumbs"><a href="/">JuanMa JWT Auth Pro</a> / <a href="/docs/">Docs</a> / Settings and constants</p>
+      <h1 id="post-title">Settings and constants</h1>
+      <p class="lead">The signing secret, token lifetimes, the settings tabs and every <code>wp-config.php</code> constant.</p>
+    </div>
+  </section>
+
+  <div class="wrap docs-wrap">
+    <nav class="docs-nav" aria-label="Documentation">
+<details class="docs-menu" open><summary>Docs menu</summary><div class="docs-menu-body">
+<p class="dn-label">Getting started</p><ul>
+<li><a href="/docs/">Overview</a></li>
+<li><a href="/docs/quick-start/">Quick start</a></li>
+</ul>
+<p class="dn-label">API reference</p><ul>
+<li><a href="/docs/endpoints/">Endpoints</a></li>
+<li><a href="/docs/credentials/">Credentials</a></li>
+<li><a href="/docs/errors/">Errors</a></li>
+</ul>
+<p class="dn-label">Concepts</p><ul>
+<li><a href="/docs/cookies/">Cookies</a></li>
+<li><a href="/docs/refresh-tokens-and-rotation/">Refresh tokens and rotation</a></li>
+<li><a href="/docs/sessions/">Sessions</a></li>
+</ul>
+<p class="dn-label">Configuration</p><ul>
+<li><a href="/docs/configuration/" aria-current="page">Settings and constants</a>
+<ul class="dn-sub"><li><a href="/docs/configuration/#secret">Secret</a></li><li><a href="/docs/configuration/#lifetimes">Lifetimes</a></li><li><a href="/docs/configuration/#tabs">Settings screen</a></li><li><a href="/docs/configuration/#constants">All constants</a></li><li><a href="/docs/configuration/#uninstall">Uninstall</a></li></ul>
+</li>
+<li><a href="/docs/cors/">CORS</a></li>
+<li><a href="/docs/hooks/">Hooks and filters</a></li>
+</ul>
+<p class="dn-label">Tutorials</p><ul><li><a href="/blog/">Guides and articles</a></li></ul>
+</div></details></nav>
+    <article class="post doc">
+{{CONTENT}}
+    </article>
+  </div>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p style="margin:0">JuanMa JWT Auth Pro is free software by <a href="https://juanma.codes">Juanma Garrido</a>, released under the GPL-2.0-or-later.</p>
+    <ul>
+      <li><a href="/docs/">Docs</a></li>
+      <li><a href="/blog/">Guides</a></li>
+      <li><a href="https://wordpress.org/plugins/juanma-jwt-auth-pro/">WordPress.org</a></li>
+      <li><a href="https://github.com/juanma-wp/juanma-jwt-auth-pro">GitHub</a></li>
+      <li><a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/main/CHANGELOG.md">Changelog</a></li>
+      <li><a href="https://github.com/juanma-wp/wp-rest-auth-toolkit">wp-rest-auth-toolkit</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script src="/assets/site.js" defer></script>
+</body>
+</html>
