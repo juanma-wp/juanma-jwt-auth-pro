@@ -6,11 +6,15 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const config = require('./spacefast.json');
 const pages = require('./pages.json');
+const { readPosts } = require('./blog.cjs');
 
 function filesFrom(directory) {
-  return pages.map(slug => {
+  const documentation = pages.map(slug => {
     if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('Invalid documentation slug');
-    const relative = `docs/${slug === 'overview' ? '' : slug + '/'}index.html`;
+    return `docs/${slug === 'overview' ? '' : slug + '/'}index.html`;
+  });
+  const blog = ['blog/index.html', ...readPosts().map(post => `blog/${post.slug}/index.html`)];
+  return [...documentation, ...blog].map(relative => {
     const contents = fs.readFileSync(path.join(directory, relative));
     if (!contents.toString('utf8').includes('<!doctype html>')) throw new Error(`Not an HTML document: ${relative}`);
     return { relative, contents };
@@ -99,7 +103,7 @@ async function sync(directory) {
       return;
     }
     git(['push', 'origin', `HEAD:refs/heads/${config.branch}`], checkout);
-    console.log(`Updated ${files.length} documentation pages in Spacefast source. Automatic deployment requested; live publication is not yet verified.`);
+    console.log(`Updated ${files.length} documentation and blog pages in Spacefast source. Automatic deployment requested; live publication is not yet verified.`);
     if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
       `Documentation source synchronized from ${sha}. Spacefast automatic deployment requested.\n\nCheck the build and [live documentation](${config.url}docs/) before considering publication complete.\n`);
   } finally {

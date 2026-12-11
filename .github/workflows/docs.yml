@@ -44,7 +44,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: documentation-html
-          path: build/docs-site/docs
+          path: build/docs-site
           if-no-files-found: error
           retention-days: 7
 
@@ -58,10 +58,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@v4
         with:
           name: documentation-html
-          path: build/docs-site/docs
+          path: build/docs-site
       - name: Synchronize documentation with Spacefast production source
         env:
           SPACEFAST_TOKEN: ${{ secrets.SPACEFAST_TOKEN }}
