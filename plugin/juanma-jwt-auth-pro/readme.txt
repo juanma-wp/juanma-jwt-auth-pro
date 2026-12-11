@@ -1,6 +1,5 @@
 === JuanMa JWT Auth Pro ===
 Contributors: juanmaguitar
-Donate link: https://github.com/juanma-wp/jwt-auth-pro-wp-rest-api
 Tags: jwt, authentication, rest-api, security, tokens
 Requires at least: 6.2
 Tested up to: 7.2
