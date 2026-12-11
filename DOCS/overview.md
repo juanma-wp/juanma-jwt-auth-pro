@@ -45,6 +45,7 @@ Revoking one session stops it from being refreshed, and an access token already 
 
 *   [**Try it in WordPress Studio**](/docs/try/) Create a ready-to-use local site, call the API and inspect its refresh cookie.
 *   [**Quick start**](/docs/quick-start/) Install, set the secret, make the first calls.
+*   [**Use with an AI agent**](/docs/agents/) A prompt that creates a local site and checks the token lifecycle from the terminal.
 *   [**Endpoints**](/docs/endpoints/) Every route, with request, response and errors.
 *   [**Credentials**](/docs/credentials/) Which passwords `/token` accepts.
 *   [**Errors**](/docs/errors/) Error body and every error code by route.
