@@ -2,7 +2,7 @@
 
 ## Try it in WordPress Studio
 
-Open the preconfigured [WordPress Studio demo](/docs/try/). It creates a local WordPress site with the plugin, a signing secret and a test account already set up. Use the linked guide to make a login request and inspect the refresh cookie in your browser. Studio is free and does not require a WordPress.com account. A [browser-only Playground demo](/docs/try/#playground-alternative) is also available for a quick API walkthrough.
+Open the preconfigured [WordPress Studio demo](/docs/try/). It creates a local WordPress site with the plugin, a signing secret and a test account already set up. Use the linked guide to make a login request and inspect the refresh cookie in your browser. Studio is free and does not require a WordPress.com account. To run the same demo through a coding agent and terminal, see [Use JWT Auth Pro with an AI agent](/blog/use-jwt-auth-pro-with-ai-agents/).
 
 </section>
 
@@ -55,7 +55,7 @@ Revoking one session stops it from being refreshed, and an access token already 
 *   [**CORS**](/docs/cors/) The allow-list for front ends on another origin.
 *   [**Hooks and filters**](/docs/hooks/) Every filter the plugin applies.
 
-Step-by-step setups, with test results, are in the [guides](/blog/): [WordPress Studio](/blog/jwt-auth-pro-with-wordpress-studio/), [wp-env](/blog/jwt-auth-pro-with-wp-env/) and [HTTP and HTTPS front ends](/blog/frontend-wordpress-http-https/).
+Step-by-step setups, with test results, are in the [guides](/blog/): [WordPress Studio](/blog/jwt-auth-pro-with-wordpress-studio/), [AI agents](/blog/use-jwt-auth-pro-with-ai-agents/), [wp-env](/blog/jwt-auth-pro-with-wp-env/) and [HTTP and HTTPS front ends](/blog/frontend-wordpress-http-https/).
 
 <div class="callout next"><span class="label">How these pages were written</span><p>Behavior is read from the plugin source, linked at the bottom of each page, and checked with curl against local WordPress sites. Features that arrived after the first release are marked <em>since X.Y.Z</em>.</p></div>
 

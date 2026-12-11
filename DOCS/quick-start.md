@@ -6,7 +6,7 @@
 
 Install and activate the plugin from the [WordPress.org plugin directory](https://wordpress.org/plugins/juanma-jwt-auth-pro/), or copy `plugin/juanma-jwt-auth-pro/` from the [GitHub repository](https://github.com/juanma-wp/juanma-jwt-auth-pro) into `wp-content/plugins/`.
 
-To try it on a preconfigured local site, use the [WordPress Studio demo](/docs/try/). It includes a test user and signing secret. To configure your own environment, follow the [WordPress Studio](/blog/jwt-auth-pro-with-wordpress-studio/) or [wp-env](/blog/jwt-auth-pro-with-wp-env/) guide.
+To try it on a preconfigured local site, use the [WordPress Studio demo](/docs/try/). It includes a test user and signing secret. To have a coding agent create the local site and run this curl flow, see [Use JWT Auth Pro with an AI agent](/blog/use-jwt-auth-pro-with-ai-agents/). To configure your own environment, follow the [WordPress Studio](/blog/jwt-auth-pro-with-wordpress-studio/) or [wp-env](/blog/jwt-auth-pro-with-wp-env/) guide.
 
 </section>
 
