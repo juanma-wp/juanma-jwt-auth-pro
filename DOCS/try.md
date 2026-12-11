@@ -1,5 +1,7 @@
 <section>
 
+<a id="playground"></a>
+
 ## Try JWT Auth Pro in Playground
 
 This separate WordPress site opens in your browser with JWT Auth Pro installed, a signing secret configured and a test account ready. You do not need a WordPress host, local setup or a real account, and the demo does not touch your own site.
@@ -11,6 +13,8 @@ The blueprint installs the latest version published in the [WordPress.org plugin
 </section>
 
 <section>
+
+<a id="get-an-access-token"></a>
 
 ## Get an access token
 
@@ -29,6 +33,8 @@ The response should be `200` and its JSON body should contain `data.access_token
 
 <section>
 
+<a id="verify-the-token"></a>
+
 ## Verify the token
 
 1. Copy `data.access_token` from the login response.
@@ -40,6 +46,8 @@ The response should be `200` with `data.valid: true` and the `playground-demo` u
 </section>
 
 <section>
+
+<a id="try-refresh-and-logout"></a>
 
 ## Try refresh and logout
 
@@ -53,6 +61,8 @@ For other errors, see [Errors](/docs/errors/). For the cookie and browser rules,
 </section>
 
 <section>
+
+<a id="about-playground-terminal"></a>
 
 ## About the Playground Terminal
 
