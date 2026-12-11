@@ -7,9 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-11
+
 ### Fixed
+- The OpenAPI endpoint now uses the site's REST API URL in Swagger and reports the current plugin version. The README links to a Playground preview that installs the published plugin from WordPress.org.
 - The OpenAPI document describes WordPress REST errors as `{ code, message, data: { status } }`, notes that `POST /token` accepts an email and rejects application passwords, and documents `DELETE /jwt/v1/sessions`. The served `info.version` is still replaced with `JMJAP_VERSION` when the spec is requested.
 - Cookie docs no longer say that `SameSite=None` is always rewritten to `Lax` on HTTP. That rewrite happens only when `Secure` is false. If `Secure` is forced on, `None; Secure` is sent as is.
+- The raw OpenAPI files now report version 1.4.1, and the cookie guide clarifies that HTTPS can turn `Secure` on rather than downgrade `None` to `Lax`.
 
 ## [1.4.0] - 2026-12-10
 
@@ -264,6 +268,8 @@ For issues, questions, or contributions:
 - Review documentation in the `/DOCS` directory
 - Check the Help tab in plugin settings
 
-[Unreleased]: https://github.com/juanma-wp/juanma-jwt-auth-pro/compare/1.3.1...HEAD
+[Unreleased]: https://github.com/juanma-wp/juanma-jwt-auth-pro/compare/1.4.1...HEAD
+[1.4.1]: https://github.com/juanma-wp/juanma-jwt-auth-pro/compare/1.4.0...1.4.1
+[1.4.0]: https://github.com/juanma-wp/juanma-jwt-auth-pro/compare/1.3.1...1.4.0
 [1.3.1]: https://github.com/juanma-wp/juanma-jwt-auth-pro/compare/1.3.0...1.3.1
 [1.3.0]: https://github.com/juanma-wp/juanma-jwt-auth-pro/compare/1.2.1...1.3.0
