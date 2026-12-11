@@ -22,6 +22,9 @@ Create a local WordPress site with the plugin, a signing secret and a demo accou
 
 1. In Studio, wait for the site to finish creating. Open its site menu and choose **Open in → WordPress admin**. Studio opens the dashboard in its built-in browser and signs you in.
 2. In Studio’s address bar, choose **Open in browser** (the arrow icon). Use that external browser for the rest of this guide; its developer tools can inspect the API request and cookie. Studio’s built-in browser is not the one to use for these inspection steps.
+
+   <figure class="shot"><img src="/assets/docs/wordpress-studio-open-in-browser.png" width="1954" height="238" alt="WordPress Studio admin view with the Open in browser arrow button highlighted in its address bar." loading="lazy"><figcaption>Open the admin page in your regular browser before using the browser’s Network and Application developer tools.</figcaption></figure>
+
 3. In the external browser, open **Settings → JuanMa JWT Auth Pro → API Documentation**.
 4. Expand **POST /token** and choose **Try it out** if needed.
 5. Use the demo account:
@@ -32,8 +35,6 @@ Create a local WordPress site with the plugin, a signing secret and a demo accou
 6. Choose **Execute**.
 
 The actual response should be `200` and its JSON should contain `data.access_token`. The refresh token is a browser cookie, not part of that JSON response.
-
-<figure class="shot"><img src="/assets/docs/wordpress-studio-open-in-browser.png" width="1954" height="238" alt="WordPress Studio admin view with the Open in browser arrow button highlighted in its address bar." loading="lazy"><figcaption>Open the admin page in your regular browser before using the browser’s Network and Application developer tools.</figcaption></figure>
 
 </section>
 
