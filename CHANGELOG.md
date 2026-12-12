@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-12
+
+### Changed
+- The readme and the plugin header now link the plugin site, its documentation, guides and examples. The plugin homepage is `https://jwt-auth-pro.juanma.codes/` and the readme no longer carries a donate link. No change to plugin behavior.
+
 ## [1.4.1] - 2026-12-11
 
 ### Fixed

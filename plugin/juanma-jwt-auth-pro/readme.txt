@@ -3,7 +3,7 @@ Contributors: juanmaguitar
 Tags: jwt, authentication, rest-api, security, tokens
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -125,6 +125,9 @@ Changing a password revokes all of that user's sessions, including their access 
 4. CORS configuration
 
 == Changelog ==
+
+= 1.4.2 =
+* The readme and the plugin header now link the plugin site, its documentation, guides and examples. No change to plugin behavior.
 
 = 1.4.1 =
 * The OpenAPI endpoint uses the site's REST API URL in Swagger and reports the current plugin version. The README links to a Playground preview that installs the published plugin from WordPress.org.
