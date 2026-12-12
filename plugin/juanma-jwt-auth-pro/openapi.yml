@@ -20,7 +20,7 @@ info:
     3. Refresh the token using `/refresh` endpoint before expiration
     4. Logout using `/logout` endpoint to revoke tokens
   # get_openapi_spec() replaces this line with JMJAP_VERSION when served.
-  version: 1.4.1
+  version: 1.4.2
   contact:
     name: Juan Manuel Garrido
     url: https://juanma.codes
