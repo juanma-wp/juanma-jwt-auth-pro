@@ -52,7 +52,8 @@ each expected result.
      playground-demo
    - the first /refresh returns 200 and the cookie value in the jar changes
    - /logout returns 200
-   - the second /refresh returns 401
+   - the second /refresh returns 401 with missing_refresh_token, because logout
+     cleared the cookie
 
 Tell me the site URL when you finish. Delete the site with
 `studio delete ./jwt-auth-pro-demo` only when I ask for it.
@@ -105,7 +106,7 @@ The commands use [curl](https://curl.se/) and [jq](https://jqlang.org/). `studio
 
 ## What you should see
 
-<div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Call</th><th scope="col">Expected result</th></tr></thead><tbody><tr><td><code>POST /token</code></td><td><code>200</code>, with <code>data.access_token</code> in the body and <code>Set-Cookie: wp_jwt_refresh_token=…; HttpOnly</code> in the headers.</td></tr><tr><td><code>GET /verify</code></td><td><code>200</code>, <code>data.valid</code> is <code>true</code> and <code>data.user.username</code> is <code>playground-demo</code>.</td></tr><tr><td><code>POST /refresh</code></td><td><code>200</code>, a new access token, and a different cookie value in the jar: the refresh token was rotated.</td></tr><tr><td><code>POST /logout</code></td><td><code>200</code>, and the cookie is cleared from the jar.</td></tr><tr><td><code>POST /refresh</code> again</td><td><code>401</code>: the session no longer exists. See <a href="/docs/errors/#refresh">the refresh errors</a>.</td></tr></tbody></table></div>
+<div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Call</th><th scope="col">Expected result</th></tr></thead><tbody><tr><td><code>POST /token</code></td><td><code>200</code>, with <code>data.access_token</code> in the body and <code>Set-Cookie: wp_jwt_refresh_token=…; HttpOnly</code> in the headers.</td></tr><tr><td><code>GET /verify</code></td><td><code>200</code>, <code>data.valid</code> is <code>true</code> and <code>data.user.username</code> is <code>playground-demo</code>.</td></tr><tr><td><code>POST /refresh</code></td><td><code>200</code>, a new access token, and a different cookie value in the jar: the refresh token was rotated.</td></tr><tr><td><code>POST /logout</code></td><td><code>200</code>, and the cookie is cleared from the jar.</td></tr><tr><td><code>POST /refresh</code> again</td><td><code>401</code> with <code>missing_refresh_token</code>, because logout cleared the cookie. See <a href="/docs/errors/#refresh">the refresh errors</a>.</td></tr></tbody></table></div>
 
 Those five results are the whole point of the run: an agent can assert them without looking at a screen.
 
@@ -162,6 +163,6 @@ Other clients run `studio mcp`. See [Studio for agents](https://wordpress.studio
 *   [Errors](/docs/errors/): every error code and what to do about it.
 *   [Try it in WordPress Studio](/docs/try/): the browser demo, with the cookie in developer tools.
 
-<div class="callout next"><span class="label">How this page was checked</span><p>The commands on this page were run on a site created with this Blueprint by WordPress Studio CLI 2.5.0, with plugin 1.4.1 and WordPress 7.2. The five expected results above are what that run returned.</p></div>
+<div class="callout next"><span class="label">How this page was checked</span><p>The Blueprint created a local site with WordPress Studio CLI 2.5.0, plugin 1.4.2 and WordPress 7.2. The five HTTP results above were reproduced with an HTTP client on December 12, 2026. The displayed curl commands were not rerun in this check.</p></div>
 
 </section>
