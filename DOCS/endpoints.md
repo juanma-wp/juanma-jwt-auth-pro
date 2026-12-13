@@ -6,6 +6,14 @@
 
 Every route is under `/wp-json/jwt/v1`. With plain permalinks use `/?rest_route=/jwt/v1/…` instead.
 
+The `curl` examples below use a test site with the plugin active, a configured secret and pretty permalinks. Replace the URL and credentials with your own test values. Use HTTPS unless you are working on a local development site. Set `BASE_URL` once (without a trailing slash):
+
+````jwt-example {"id":"ep-setup","title":"Set the site URL"}
+BASE_URL="https://example.com"
+````
+
+For authenticated requests, copy `data.access_token` from the login response into `ACCESS_TOKEN`. The login command saves the refresh cookie in `cookies.txt`; keep that file private and delete it when finished. The examples change or revoke sessions, so use a test account. See [Quick start](/docs/quick-start/) for setup.
+
 <div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Route</th><th scope="col">What it does</th></tr></thead><tbody><tr><td><span class="verb post">POST</span><code class="path"><a href="#token">/token</a></code></td><td>Log in with a username or email and the account’s normal password.</td></tr><tr><td><span class="verb post">POST</span><code class="path"><a href="#refresh">/refresh</a></code></td><td>Exchange the refresh-token cookie for a new access token.</td></tr><tr><td><span class="verb">GET</span><code class="path"><a href="#verify">/verify</a></code></td><td>Validate the bearer token and return the current user.</td></tr><tr><td><span class="verb post">POST</span><code class="path"><a href="#logout">/logout</a></code></td><td>Revoke the refresh token and delete the cookie.</td></tr><tr><td><span class="verb">GET</span><code class="path"><a href="#sessions-list">/sessions</a></code></td><td>List active sessions.</td></tr><tr><td><span class="verb del">DELETE</span><code class="path"><a href="#sessions-revoke-all">/sessions</a></code></td><td>Revoke all of a user’s sessions.</td></tr><tr><td><span class="verb del">DELETE</span><code class="path"><a href="#sessions-revoke-one">/sessions/&lt;id&gt;</a></code></td><td>Revoke one session.</td></tr></tbody></table></div>
 
 </section>
@@ -57,10 +65,15 @@ Logs a user in. It checks the username (or email) and password with WordPress, c
 <div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Notes</th></tr></thead><tbody><tr><td><code>username</code></td><td>string, required</td><td>A WordPress username or the account’s email address. Passed through <code>sanitize_user</code>.</td></tr><tr><td><code>password</code></td><td>string, required</td><td>The account’s normal WordPress password.</td></tr></tbody></table></div>
 
 ````jwt-example {"id":"ep-token-req","title":"Request"}
-POST /wp-json/jwt/v1/token
-Content-Type: application/json
+curl -i -c cookies.txt -X POST "$BASE_URL/wp-json/jwt/v1/token" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"demo","password":"the-account-password"}'
+````
 
-{"username": "demo", "password": "the-account-password"}
+Copy `data.access_token` from the JSON response for the Bearer examples:
+
+````jwt-example {"id":"ep-access-token","title":"Set the access token"}
+ACCESS_TOKEN="paste-access-token-here"
 ````
 
 <a id="token-response"></a>
@@ -121,6 +134,14 @@ The response sets `wp_jwt_refresh_token`, HTTP-only, with the expiry set to now 
 ## POST `/jwt/v1/refresh`
 
 Exchanges the refresh-token cookie for a new access token. It needs no body and no `Authorization` header: the browser sends the cookie, so call it with `credentials: 'include'`.
+
+Send the cookie saved at login and update the jar with the rotated cookie:
+
+````jwt-example {"id":"ep-refresh-req","title":"Request"}
+curl -i -b cookies.txt -c cookies.txt -X POST "$BASE_URL/wp-json/jwt/v1/refresh"
+````
+
+Replace `ACCESS_TOKEN` with the new `data.access_token` if you want to use it in later Bearer requests.
 
 <a id="refresh-response"></a>
 
@@ -194,8 +215,8 @@ Without a hint, `data` has only `status`. More on the causes: [Cookies](/docs/co
 Checks the access token in the `Authorization: Bearer` header and returns the current user. Use it to find out whether a stored access token is still good.
 
 ````jwt-example {"id":"ep-verify-req","title":"Request"}
-GET /wp-json/jwt/v1/verify
-Authorization: Bearer <access_token>
+curl -i "$BASE_URL/wp-json/jwt/v1/verify" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
 ````
 
 <a id="verify-response"></a>
@@ -267,6 +288,12 @@ The plugin also authenticates access tokens on other REST routes, such as `/wp/v
 
 Revokes the refresh token in the cookie, if there is one, and deletes the cookie. It needs no body and no `Authorization` header, and it always answers 200, even when the request has no cookie.
 
+Send the current refresh cookie and save the cookie deletion:
+
+````jwt-example {"id":"ep-logout-req","title":"Request"}
+curl -i -b cookies.txt -c cookies.txt -X POST "$BASE_URL/wp-json/jwt/v1/logout"
+````
+
 ````jwt-example {"id":"ep-logout-res","title":"Response, 200"}
 {
   "success": true,
@@ -295,6 +322,13 @@ A session is an active refresh token. These routes list sessions and revoke them
 
 ### GET `/jwt/v1/sessions`
 
+List sessions accessible to the authenticated user:
+
+````jwt-example {"id":"ep-sessions-list-req","title":"Request"}
+curl -i "$BASE_URL/wp-json/jwt/v1/sessions?page=1&per_page=20" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+````
+
 <div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Parameter</th><th scope="col">Notes</th></tr></thead><tbody><tr><td><code>user</code></td><td>A user ID. Without it, a user who can manage options sees every user’s sessions, and anyone else sees their own.</td></tr><tr><td><code>page</code></td><td>Page number, starting at 1.</td></tr><tr><td><code>per_page</code></td><td>Items per page. Default 20.</td></tr></tbody></table></div>
 
 ````jwt-example {"id":"ep-sessions-list","title":"Response, 200 (sample values)"}
@@ -321,11 +355,25 @@ A session is an active refresh token. These routes list sessions and revoke them
 
 Revokes every active session of the current user. With `?user=<id>` it revokes another user’s sessions, if you can edit users. Answers `204` with an empty body. Since 1.4.0, it also invalidates the user’s access tokens issued before the call: those requests return `401 token_revoked`. Return `false` from [`juanma_jwt_auth_pro_revoke_access_tokens`](/docs/hooks/#revoke-access-tokens) to keep them valid until they expire.
 
+This revokes the current user's sessions and can invalidate the Bearer token used for the request. Log in again before making further authenticated requests.
+
+````jwt-example {"id":"ep-sessions-all-req","title":"Request"}
+curl -i -X DELETE "$BASE_URL/wp-json/jwt/v1/sessions" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+````
+
 <a id="sessions-revoke-one"></a>
 
 ### DELETE `/jwt/v1/sessions/<id>`
 
 Revokes one session by its numeric ID, if it is yours or you can edit users. Answers `204` with an empty body.
+
+Replace `144` with an `id` returned by `GET /sessions`:
+
+````jwt-example {"id":"ep-sessions-one-req","title":"Request"}
+curl -i -X DELETE "$BASE_URL/wp-json/jwt/v1/sessions/144" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+````
 
 <a id="sessions-permissions"></a>
 
@@ -356,6 +404,10 @@ Revoking **one** session does not end an access token that was already issued: i
 ## OpenAPI spec
 
 The plugin serves an OpenAPI description at `/wp-json/jwt/v1/openapi`, and the settings page has an _API Documentation_ tab. This page is the reference for exact response bodies and error codes.
+
+````jwt-example {"id":"ep-openapi-req","title":"Request"}
+curl -i "$BASE_URL/wp-json/jwt/v1/openapi"
+````
 
 <p class="src"><span>Source</span> <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-openapi-spec.php#L38-L45">class-openapi-spec.php</a>, <a href="https://github.com/juanma-wp/wp-rest-auth-toolkit/blob/v1.3.0/src/Http/Response.php#L25-L80">Response envelope</a></p>
 
