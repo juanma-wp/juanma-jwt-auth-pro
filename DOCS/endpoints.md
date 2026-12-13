@@ -267,7 +267,31 @@ Bodies checked with curl:
 
 ### Bearer tokens on other routes since 1.3.0
 
-The plugin also authenticates access tokens on other REST routes, such as `/wp/v2/posts`, so WordPress treats the request as that user. It only handles a token that looks like its own: HS256, `typ` `JWT`, and `iss` `wp-rest-auth-jwt`. Then:
+The plugin also authenticates access tokens on other WordPress REST routes, so WordPress treats the request as that user. For example, use the `ACCESS_TOKEN` obtained from `/token` to request the current user’s profile:
+
+````jwt-example {"id":"ep-bearer-other-req","title":"Request: current user"}
+curl -i "$BASE_URL/wp-json/wp/v2/users/me" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+````
+
+````jwt-example {"id":"ep-bearer-other-res","title":"Response, 200 (abbreviated; sample values)"}
+{
+  "id": 2,
+  "name": "demo"
+}
+````
+
+WordPress returns the user profile directly, without the plugin’s response envelope. Fields vary by site and permissions. If the access token has been revoked, the same request returns:
+
+````jwt-example {"id":"ep-bearer-other-revoked","title":"Response, 401 (abbreviated)"}
+{
+  "code": "token_revoked",
+  "message": "Token has been revoked",
+  "data": { "status": 401 }
+}
+````
+
+Sign in again to obtain a new token. The plugin only handles a token that looks like its own: HS256, `typ` `JWT`, and `iss` `wp-rest-auth-jwt`. Then:
 
 *   A valid token authenticates the request.
 *   A token with that shape but a bad signature, or an expired one, gets `401 invalid_token` on any route.
@@ -403,7 +427,7 @@ Revoking **one** session does not end an access token that was already issued: i
 
 ## OpenAPI spec
 
-The plugin serves an OpenAPI description at `/wp-json/jwt/v1/openapi`, and the settings page has an _API Documentation_ tab. This page is the reference for exact response bodies and error codes.
+The plugin serves a machine-readable OpenAPI description of its API at `/wp-json/jwt/v1/openapi`. Retrieve it to inspect the available operations or use it with an OpenAPI-compatible tool. The command displays the HTTP headers and JSON description; it does not authenticate a user or exercise the authentication endpoints. The settings page also has an _API Documentation_ tab. This page is the reference for exact response bodies and error codes.
 
 ````jwt-example {"id":"ep-openapi-req","title":"Request"}
 curl -i "$BASE_URL/wp-json/jwt/v1/openapi"
