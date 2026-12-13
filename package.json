@@ -28,7 +28,7 @@
     "prepare": "husky",
     "docs:build": "node scripts/docs/build.cjs",
     "docs:check": "node scripts/docs/build.cjs --check",
-    "docs:test": "node --test scripts/docs/docs.test.cjs"
+    "docs:test": "node --test scripts/docs/*.test.cjs"
   },
   "devDependencies": {
     "@wordpress/env": "^10.31.0",

@@ -16,7 +16,11 @@ function filesFrom(directory) {
   const blog = ['blog/index.html', ...readPosts().map(post => `blog/${post.slug}/index.html`)];
   const search = ['search/index.html', 'assets/search-index.json', 'assets/search.css', 'assets/search.js'];
   const assets = ['assets/docs/wordpress-studio-open-in-browser.png'];
-  return [...documentation, ...blog, ...search, ...assets].map(relative => {
+  // sitemap.xml is built and tested but not uploaded: the live sitemap is maintained outside
+  // this repository, and replacing it needs its owner and a rollback plan first.
+  const machine = ['llms.txt', 'llms-full.txt', 'openapi.yaml',
+    ...pages.map(({ slug }) => `docs/${slug === 'overview' ? '' : slug + '/'}index.md`)];
+  return [...documentation, ...blog, ...search, ...assets, ...machine].map(relative => {
     const contents = fs.readFileSync(path.join(directory, relative));
     const text = contents.toString('utf8');
     if (relative.endsWith('.html') && !text.includes('<!doctype html>')) throw new Error(`Not an HTML document: ${relative}`);

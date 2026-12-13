@@ -1,0 +1,82 @@
+{
+  "title": "JuanMa JWT Auth Pro",
+  "summary": "Free WordPress plugin (GPL-2.0-or-later) that adds JWT authentication to the WordPress REST API: short-lived HS256 access tokens, a refresh token in an HTTP-only cookie, refresh-token rotation and session revocation. For decoupled front ends — SPAs, mobile apps, headless sites — that call the REST API without WordPress session cookies. Requires WordPress 6.2+ and PHP 7.4+. All routes live under /wp-json/jwt/v1.",
+  "notes": [
+    "Install from WordPress.org: https://wordpress.org/plugins/juanma-jwt-auth-pro/",
+    "Source: https://github.com/juanma-wp/juanma-jwt-auth-pro"
+  ],
+  "sections": [
+    {
+      "heading": "Start here",
+      "pages": [
+        "overview",
+        "quick-start",
+        "try",
+        "agents"
+      ],
+      "extras": [
+        {
+          "title": "OpenAPI description",
+          "path": "/openapi.yaml",
+          "summary": "OpenAPI 3.0.3 for every route. Its server is a variable: set it to your own WordPress site before sending requests, because this documentation domain does not run the API. An installed plugin serves the same document with its own server URL at /wp-json/jwt/v1/openapi."
+        }
+      ]
+    },
+    {
+      "heading": "API reference",
+      "pages": [
+        "endpoints",
+        "errors",
+        "credentials",
+        "configuration",
+        "hooks"
+      ]
+    },
+    {
+      "heading": "Concepts",
+      "pages": [
+        "refresh-tokens-and-rotation",
+        "cookies",
+        "sessions",
+        "cors"
+      ]
+    },
+    {
+      "heading": "Guides",
+      "posts": true
+    },
+    {
+      "heading": "Optional",
+      "extras": [
+        {
+          "title": "Full documentation as one text file",
+          "path": "/llms-full.txt",
+          "summary": "Every documentation page as Markdown in a single file, with absolute links. The guides are listed there but kept as separate pages."
+        },
+        {
+          "title": "Search index as JSON",
+          "path": "/assets/search-index.json",
+          "summary": "Every documentation and guide section with its URL, title, heading and text."
+        }
+      ]
+    }
+  ],
+  "pages": {
+    "overview": "what the plugin does, the token flow, the two tokens and their lifetimes, and where to look for each topic.",
+    "quick-start": "install, set the signing secret, make the first login and refresh calls.",
+    "try": "a preconfigured WordPress Studio site with the plugin, a signing secret and a test account, for inspecting the refresh cookie in a browser.",
+    "agents": "a copy-and-paste prompt that lets a coding agent create a local site and verify the whole token lifecycle from the terminal, with the expected result of every call.",
+    "endpoints": "every route with its request, response and errors. POST /token, POST /refresh, GET /verify, POST /logout, GET /sessions, DELETE /sessions and DELETE /sessions/{id}. Successful /token, /refresh, /verify and /logout responses are wrapped in {success, data, message} and the access token is at data.access_token; the sessions routes return their payload directly.",
+    "errors": "the WordPress REST error shape and every error code by route. Match on code, not on message.",
+    "credentials": "which passwords POST /token accepts, and why application passwords are rejected.",
+    "configuration": "JMJAP_SECRET, JMJAP_ACCESS_TTL, JMJAP_REFRESH_TTL, the settings screen and uninstall behaviour. A constant wins over the saved setting.",
+    "hooks": "every filter the plugin applies. It exposes filters only, with no public PHP API.",
+    "refresh-tokens-and-rotation": "storage, rotation on every refresh, replay of a rotated token, what revocation does and what it does not do, and both token lifetimes.",
+    "cookies": "the wp_jwt_refresh_token cookie, and Secure, SameSite and Path in each environment.",
+    "sessions": "a session is an active refresh token. The Sessions screen, the profile section, and what a password change invalidates.",
+    "cors": "the allow-list for front ends on another origin, and how wildcard matching works."
+  },
+  "full": {
+    "guides": false
+  }
+}

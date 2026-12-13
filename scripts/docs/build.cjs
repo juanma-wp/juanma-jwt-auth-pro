@@ -21,6 +21,8 @@ const target = args.find(arg => arg !== '--check');
 if (!target) throw new Error('Usage: npm run docs:build -- SITE_DIRECTORY [--check]');
 const { renderBlog } = require('./blog.cjs');
 const { buildSearch } = require('./search.cjs');
+const { buildLlms, pluginVersion } = require('./llms.cjs');
+const version = pluginVersion();
 let stale = 0;
 function writePage(relative, html) {
   const output = path.resolve(target, relative);
@@ -70,7 +72,14 @@ pages.forEach((page, index) => {
   if (template.split('{{CONTENT}}').length !== 2) throw new Error(`Invalid template: ${page.slug}`);
   const content = fs.readFileSync(path.join(root, 'DOCS', page.slug + '.md'), 'utf8');
   if (content.includes('next-prev')) throw new Error(`Remove the hand-written pager from DOCS/${page.slug}.md; the build generates it`);
-  const html = template.replace('{{CONTENT}}', () => md.render(content) + pager(index));
+  if (template.split('</head>').length !== 2) throw new Error(`Invalid template head: ${page.slug}`);
+  // Every page states the plugin version it was built with and links its Markdown twin, so a
+  // reader or an agent can tell whether it applies and can fetch it without the HTML chrome.
+  const markdown = `/${docsPath(page.slug)}index.md`;
+  const meta = `<p class="doc-version"><span class="tag-v">${escape(version)}</span> Documents JuanMa JWT Auth Pro ${escape(version)}. <a href="${markdown}" type="text/markdown">View this page as Markdown</a></p>\n`;
+  const html = template
+    .replace('</head>', () => `<link rel="alternate" type="text/markdown" href="${markdown}">\n</head>`)
+    .replace('{{CONTENT}}', () => meta + md.render(content) + pager(index));
   writePage(`${docsPath(page.slug)}index.html`, html);
   indexed.push({ url: `/${docsPath(page.slug)}`, title: page.title, kind: 'Docs', html });
 });
@@ -81,6 +90,8 @@ for (const file of blog) {
 }
 const search = buildSearch(indexed);
 for (const file of search) writePage(file.relative, file.html);
+const machine = buildLlms();
+for (const file of machine) writePage(file.relative, file.html);
 writeAsset('wordpress-studio-open-in-browser.png');
-console.log(`${pages.length} documentation pages, ${blog.length} blog pages and ${search.length} search files ${check ? 'checked' : 'built'}; ${stale} stale`);
+console.log(`${pages.length} documentation pages, ${blog.length} blog pages, ${search.length} search files and ${machine.length} machine-readable files ${check ? 'checked' : 'built'}; ${stale} stale`);
 if (stale) process.exitCode = 1;
