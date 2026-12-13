@@ -73,19 +73,26 @@ pages.forEach((page, index) => {
   const content = fs.readFileSync(path.join(root, 'DOCS', page.slug + '.md'), 'utf8');
   if (content.includes('next-prev')) throw new Error(`Remove the hand-written pager from DOCS/${page.slug}.md; the build generates it`);
   if (template.split('</head>').length !== 2) throw new Error(`Invalid template head: ${page.slug}`);
-  // Every page states the plugin version it was built with and links its Markdown twin, so a
-  // reader or an agent can tell whether it applies and can fetch it without the HTML chrome.
+  // The page header states the plugin version the page was built with, and the structured data
+  // carries it too, so a reader or an agent can tell whether the page applies to their install.
+  // The Markdown twin repeats it, so copying or fetching the page without the HTML keeps it.
+  const lead = template.indexOf('<p class="lead">');
+  if (lead === -1 || template.indexOf('<p class="lead">', lead + 1) !== -1) throw new Error(`Invalid template lead: ${page.slug}`);
+  const leadEnd = template.indexOf('</p>', lead) + '</p>'.length;
+  const about = '"about": {"@type": "SoftwareApplication", "name": "JuanMa JWT Auth Pro"}';
+  if (template.split(about).length !== 2) throw new Error(`Invalid template structured data: ${page.slug}`);
+  // "View as Markdown" opens the page's Markdown twin and "Copy Markdown" copies the same file;
+  // page-actions.js shows the button only when it can work.
   const markdown = `/${docsPath(page.slug)}index.md`;
-  // "Copy Markdown" copies that same file; page-actions.js shows it only when it can work.
-  const meta = `<p class="doc-version"><span class="tag-v">${escape(version)}</span> Documents JuanMa JWT Auth Pro ${escape(version)}. ` +
-    `<span class="page-actions"><a href="${markdown}" type="text/markdown">View as Markdown</a>` +
+  const actions = `<div class="page-actions"><a href="${markdown}" type="text/markdown">View as Markdown</a>` +
     `<button type="button" data-copy-markdown="${markdown}" hidden>Copy Markdown</button>` +
-    `<span class="page-actions-status sr-only" role="status"></span></span></p>\n`;
+    `<span class="page-actions-status sr-only" role="status"></span></div>\n`;
   if (template.split('</body>').length !== 2) throw new Error(`Invalid template body: ${page.slug}`);
-  const html = template
+  const html = (template.slice(0, leadEnd) + `\n      <p class="doc-version">Plugin version ${escape(version)}</p>` + template.slice(leadEnd))
+    .replace(about, () => about.slice(0, -1) + `, "softwareVersion": ${JSON.stringify(version)}}`)
     .replace('</head>', () => `<link rel="alternate" type="text/markdown" href="${markdown}">\n<link rel="stylesheet" href="/assets/page-actions.css">\n</head>`)
     .replace('</body>', () => '<script src="/assets/page-actions.js" defer></script>\n</body>')
-    .replace('{{CONTENT}}', () => meta + md.render(content) + pager(index));
+    .replace('{{CONTENT}}', () => actions + md.render(content) + pager(index));
   writePage(`${docsPath(page.slug)}index.html`, html);
   indexed.push({ url: `/${docsPath(page.slug)}`, title: page.title, kind: 'Docs', html });
 });

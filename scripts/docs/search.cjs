@@ -18,7 +18,7 @@ function sectionsOf(article) {
   };
   const visit = node => {
     for (const child of Array.from(node.children)) {
-      if (SKIP.has(child.tagName) || child.classList.contains('next-prev') || child.classList.contains('toc') || child.classList.contains('doc-version')) continue;
+      if (SKIP.has(child.tagName) || child.classList.contains('next-prev') || child.classList.contains('toc') || child.classList.contains('page-actions')) continue;
       if (child.tagName === 'SECTION') { visit(child); continue; }
       // Documentation pages keep their fragment on an empty anchor before the heading,
       // which Markdown wraps in a paragraph of its own.

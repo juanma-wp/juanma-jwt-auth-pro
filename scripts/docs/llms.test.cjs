@@ -95,7 +95,13 @@ test('every documentation page has a Markdown twin, linked from its HTML, with t
     const html = read(markdownPath(page.slug).replace(/index\.md$/, 'index.html'));
     const href = `/${markdownPath(page.slug)}`;
     assert.ok(html.includes(`<link rel="alternate" type="text/markdown" href="${href}">`), `${page.slug} has no alternate link`);
-    assert.ok(html.includes(`Documents JuanMa JWT Auth Pro ${version}.`), `${page.slug} does not state its version`);
+    const domino = require('@mixmark-io/domino');
+    const document = domino.createDocument(html);
+    assert.equal(document.querySelector('.docs-hero .lead + .doc-version').textContent, `Plugin version ${version}`, `${page.slug} does not state its version under the lead`);
+    assert.equal(document.querySelectorAll('.doc-version').length, 1, `${page.slug} states its version once`);
+    const data = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent);
+    assert.equal(data.about.softwareVersion, version, `${page.slug} has no version in its structured data`);
+    assert.ok(document.querySelector('.doc').firstElementChild.classList.contains('page-actions'), `${page.slug}: the Markdown actions open the content`);
   }
 });
 
