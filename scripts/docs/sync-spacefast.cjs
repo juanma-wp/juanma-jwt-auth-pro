@@ -15,7 +15,7 @@ function filesFrom(directory) {
   });
   const blog = ['blog/index.html', ...readPosts().map(post => `blog/${post.slug}/index.html`)];
   const search = ['search/index.html', 'assets/search-index.json', 'assets/search.css', 'assets/search.js'];
-  const assets = ['assets/docs/wordpress-studio-open-in-browser.png'];
+  const assets = ['assets/docs/wordpress-studio-open-in-browser.png', 'assets/page-actions.css', 'assets/page-actions.js'];
   // sitemap.xml is built and tested but not uploaded: the live sitemap is maintained outside
   // this repository, and replacing it needs its owner and a rollback plan first.
   const machine = ['llms.txt', 'llms-full.txt', 'openapi.yaml',

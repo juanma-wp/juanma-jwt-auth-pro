@@ -76,9 +76,15 @@ pages.forEach((page, index) => {
   // Every page states the plugin version it was built with and links its Markdown twin, so a
   // reader or an agent can tell whether it applies and can fetch it without the HTML chrome.
   const markdown = `/${docsPath(page.slug)}index.md`;
-  const meta = `<p class="doc-version"><span class="tag-v">${escape(version)}</span> Documents JuanMa JWT Auth Pro ${escape(version)}. <a href="${markdown}" type="text/markdown">View this page as Markdown</a></p>\n`;
+  // "Copy Markdown" copies that same file; page-actions.js shows it only when it can work.
+  const meta = `<p class="doc-version"><span class="tag-v">${escape(version)}</span> Documents JuanMa JWT Auth Pro ${escape(version)}. ` +
+    `<span class="page-actions"><a href="${markdown}" type="text/markdown">View as Markdown</a>` +
+    `<button type="button" data-copy-markdown="${markdown}" hidden>Copy Markdown</button>` +
+    `<span class="page-actions-status sr-only" role="status"></span></span></p>\n`;
+  if (template.split('</body>').length !== 2) throw new Error(`Invalid template body: ${page.slug}`);
   const html = template
-    .replace('</head>', () => `<link rel="alternate" type="text/markdown" href="${markdown}">\n</head>`)
+    .replace('</head>', () => `<link rel="alternate" type="text/markdown" href="${markdown}">\n<link rel="stylesheet" href="/assets/page-actions.css">\n</head>`)
+    .replace('</body>', () => '<script src="/assets/page-actions.js" defer></script>\n</body>')
     .replace('{{CONTENT}}', () => meta + md.render(content) + pager(index));
   writePage(`${docsPath(page.slug)}index.html`, html);
   indexed.push({ url: `/${docsPath(page.slug)}`, title: page.title, kind: 'Docs', html });
@@ -92,6 +98,7 @@ const search = buildSearch(indexed);
 for (const file of search) writePage(file.relative, file.html);
 const machine = buildLlms();
 for (const file of machine) writePage(file.relative, file.html);
+for (const name of ['page-actions.css', 'page-actions.js']) writePage(`assets/${name}`, fs.readFileSync(path.join(__dirname, 'assets', name), 'utf8'));
 writeAsset('wordpress-studio-open-in-browser.png');
 console.log(`${pages.length} documentation pages, ${blog.length} blog pages, ${search.length} search files and ${machine.length} machine-readable files ${check ? 'checked' : 'built'}; ${stale} stale`);
 if (stale) process.exitCode = 1;

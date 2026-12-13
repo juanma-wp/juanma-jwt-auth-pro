@@ -323,3 +323,65 @@ test('the site navigation holds only destinations, Search among them', t => {
     assert.ok(footer.includes('/search/') && footer.includes('/#faq'), `${relative}: Search and FAQ belong in the footer`);
   }
 });
+
+// Runs the shipped page-actions.js against a generated page, with fetch and the clipboard stubbed.
+function actionsPage(dir, slug, { clipboard = 'writeText', status = 200 } = {}) {
+  const vm = require('node:vm');
+  const domino = require('@mixmark-io/domino');
+  const relative = `docs/${slug === 'overview' ? '' : slug + '/'}index.html`;
+  const window = domino.createWindow(fs.readFileSync(path.join(dir, relative), 'utf8'), `https://jwt-auth-pro.juanma.codes/${relative}`);
+  const markdown = fs.readFileSync(path.join(dir, relative.replace(/index\.html$/, 'index.md')), 'utf8');
+  const calls = { fetched: [], copied: [] };
+  const navigator = {};
+  if (clipboard === 'writeText') navigator.clipboard = { writeText: text => { calls.copied.push(text); return Promise.resolve(); } };
+  if (clipboard === 'write') {
+    navigator.clipboard = { write: items => items[0].data['text/plain'].then(blob => blob.text()).then(text => { calls.copied.push(text); }) };
+    window.ClipboardItem = function (data) { this.data = data; };
+  }
+  const sandbox = {
+    window, document: window.document, navigator, Blob, Promise, setTimeout: () => 0, clearTimeout() {},
+    fetch: url => { calls.fetched.push(url); return Promise.resolve({ ok: status === 200, status, text: () => Promise.resolve(markdown) }); }
+  };
+  window.fetch = sandbox.fetch;
+  vm.runInNewContext(fs.readFileSync(path.join(dir, 'assets/page-actions.js'), 'utf8'), sandbox);
+  const settled = () => new Promise(resolve => setImmediate(() => setImmediate(resolve)));
+  return { document: window.document, markdown, calls, settled };
+}
+
+test('every documentation page offers View as Markdown and a Copy Markdown button that copies the same file', async t => {
+  const dir = temporary(t);
+  build(dir);
+  const files = filesFrom(dir).map(file => file.relative);
+  for (const name of ['assets/page-actions.js', 'assets/page-actions.css']) assert.ok(files.includes(name), `${name} is not uploaded`);
+  const domino = require('@mixmark-io/domino');
+  for (const page of pages) {
+    const relative = `docs/${page.slug === 'overview' ? '' : page.slug + '/'}index.html`;
+    const document = domino.createDocument(fs.readFileSync(path.join(dir, relative), 'utf8'));
+    const href = `/${relative.replace(/index\.html$/, 'index.md')}`;
+    const link = document.querySelector('.page-actions a');
+    assert.equal(link.getAttribute('href'), href, page.slug);
+    assert.equal(link.textContent, 'View as Markdown');
+    const button = document.querySelector('.page-actions button');
+    assert.equal(button.getAttribute('data-copy-markdown'), href, page.slug);
+    assert.ok(button.hasAttribute('hidden'), `${page.slug}: the button is hidden until the script can make it work`);
+    assert.ok(document.querySelector('link[href="/assets/page-actions.css"]') && document.querySelector('script[src="/assets/page-actions.js"]'), page.slug);
+  }
+  for (const clipboard of ['writeText', 'write']) {
+    const page = actionsPage(dir, 'endpoints', { clipboard });
+    const button = page.document.querySelector('[data-copy-markdown]');
+    assert.equal(button.hidden, false);
+    button.click();
+    await page.settled();
+    assert.deepEqual(page.calls.fetched, ['/docs/endpoints/index.md']);
+    assert.deepEqual(page.calls.copied, [page.markdown], clipboard);
+    assert.equal(button.textContent, 'Copied');
+    assert.equal(page.document.querySelector('.page-actions-status').textContent, 'Copied');
+  }
+  const failed = actionsPage(dir, 'endpoints', { status: 404 });
+  failed.document.querySelector('[data-copy-markdown]').click();
+  await failed.settled();
+  assert.deepEqual(failed.calls.copied, []);
+  assert.equal(failed.document.querySelector('[data-copy-markdown]').textContent, 'Copy failed');
+  const none = actionsPage(dir, 'endpoints', { clipboard: 'none' });
+  assert.ok(none.document.querySelector('[data-copy-markdown]').hidden, 'without clipboard access the button stays hidden');
+});
