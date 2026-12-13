@@ -1,0 +1,5 @@
+/* "View as Markdown" and "Copy Markdown" under the version line. Uses the site theme tokens only. */
+.page-actions{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-left:.35rem}
+.page-actions a,.page-actions button{font-family:var(--mono);font-size:.74rem;font-weight:700;letter-spacing:.04em;color:var(--ink);background:transparent;border:1.5px solid var(--rule);border-radius:4px;padding:.2rem .6rem;text-decoration:none;cursor:pointer;line-height:1.4}
+.page-actions a:hover,.page-actions button:hover{border-color:var(--ink)}
+.page-actions button[hidden]{display:none}
