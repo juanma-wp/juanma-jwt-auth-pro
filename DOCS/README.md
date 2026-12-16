@@ -51,7 +51,7 @@ To close an article with links to related guides, add `links` with one or two en
 ]
 ```
 
-`title`, `date` (`YYYY-MM-DD`) and `description` are required. `category`, `cover` and `coverAlt` are optional; omit the cover fields when no image is needed. The image must already exist in the site's `/assets/` directory: this workflow does not upload images. `lead` optionally overrides the introductory summary, and `applies` adds a version note beside the date. JSON strings require double quotes; escape any embedded quotes.
+`title`, `date` (`YYYY-MM-DD`) and `description` are required. `category`, `cover` and `coverAlt` are optional; omit the cover fields when no image is needed. Images placed in `assets/blog/<slug>/` are copied into the site and published with the article. A cover image must already exist on the site under `/assets/`; this workflow does not upload covers. `lead` optionally overrides the introductory summary, and `applies` adds a version note beside the date. JSON strings require double quotes; escape any embedded quotes.
 
 Run the build and tests below, then merge the article into `main`. The same workflow publishes its page and updates the blog index, newest date first. No template or page-list edit is required. Dates control order, not scheduling: every article in this folder is published, even with a future date. Keep drafts outside `DOCS/blog/`.
 

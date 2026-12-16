@@ -156,6 +156,37 @@ test('blog pages and index are synchronized and missing articles fail validation
   assert.throws(() => filesFrom(dir), /ENOENT/);
 });
 
+test('the passkeys guide is first on the index and its figures are published', t => {
+  const dir = temporary(t);
+  build(dir);
+  const domino = require('@mixmark-io/domino');
+  const index = domino.createWindow(fs.readFileSync(path.join(dir, 'blog/index.html'), 'utf8')).document;
+  const cards = Array.from(index.querySelectorAll('.post-card'));
+  assert.equal(cards[0].getAttribute('href'), '/blog/sign-in-with-passkeys-jwt-auth-pro/');
+  assert.equal(cards[0].querySelector('h2').textContent, 'Sign in with passkeys using JWT Auth Pro');
+  assert.equal(cards[0].querySelector('p:not(.eyebrow)').textContent, 'Passkey sign-in in Fieldnote since 1.5.0: enable passkeys, set the relying party ID and origins, register a passkey and sign in without a username from the local demo, manage passkeys in My Account, and handle the errors.');
+  assert.ok(cards.some(card => card.getAttribute('href') === '/blog/build-my-account-connected-devices-with-jwt-auth-pro/'), 'Harbor stays on the index');
+  assert.ok(index.querySelector('.chip[data-category="Build a product"]'), 'category filters stay');
+  const article = fs.readFileSync(path.join(dir, 'blog/sign-in-with-passkeys-jwt-auth-pro/index.html'), 'utf8');
+  assert.ok(article.includes('when it was last used'));
+  const images = [
+    'signin-passkey-button.png',
+    'account-passkeys.png',
+    'pages-passkey-explanation.png',
+    'session-after-reload.png'
+  ];
+  for (const name of images) {
+    const relative = `assets/blog/sign-in-with-passkeys-jwt-auth-pro/${name}`;
+    assert.ok(article.includes(`/${relative}`), name);
+    assert.ok(fs.readFileSync(path.join(dir, relative)).equals(fs.readFileSync(path.join(root, relative))), name);
+    assert.ok(filesFrom(dir).some(file => file.relative === relative), `${name} is not published`);
+  }
+  const guide = fs.readFileSync(path.join(dir, 'blog/build-a-course-platform-with-jwt-auth-pro/index.html'), 'utf8');
+  assert.ok(guide.includes('README.md#alternative-docker-and-wp-env'));
+  assert.ok(!guide.includes('#local-demo-accounts'));
+  assert.ok(guide.includes('README.md#quick-start'));
+});
+
 test('every generated article table of contents resolves and duplicate IDs are rejected', t => {
   const { articleBody } = require('./blog.cjs');
   const md = new (require('markdown-it'))({ html: true });
