@@ -57,13 +57,14 @@ class JuanMa_JWT_Sessions_List_Table extends WP_List_Table {
 	 */
 	public function get_columns(): array {
 		return array(
-			'cb'         => '<input type="checkbox" />',
-			'user'       => __( 'User', 'juanma-jwt-auth-pro' ),
-			'created'    => __( 'Created', 'juanma-jwt-auth-pro' ),
-			'last_used'  => __( 'Last used', 'juanma-jwt-auth-pro' ),
-			'expires'    => __( 'Expires', 'juanma-jwt-auth-pro' ),
-			'ip'         => __( 'IP', 'juanma-jwt-auth-pro' ),
-			'user_agent' => __( 'User agent', 'juanma-jwt-auth-pro' ),
+			'cb'          => '<input type="checkbox" />',
+			'user'        => __( 'User', 'juanma-jwt-auth-pro' ),
+			'created'     => __( 'Created', 'juanma-jwt-auth-pro' ),
+			'last_used'   => __( 'Last used', 'juanma-jwt-auth-pro' ),
+			'expires'     => __( 'Expires', 'juanma-jwt-auth-pro' ),
+			'ip'          => __( 'IP', 'juanma-jwt-auth-pro' ),
+			'user_agent'  => __( 'User agent', 'juanma-jwt-auth-pro' ),
+			'auth_method' => __( 'Sign-in', 'juanma-jwt-auth-pro' ),
 		);
 	}
 
@@ -132,6 +133,8 @@ class JuanMa_JWT_Sessions_List_Table extends WP_List_Table {
 				return esc_html( (string) ( $item['ip_address'] ?? '' ) );
 			case 'user_agent':
 				return esc_html( (string) ( $item['user_agent'] ?? '' ) );
+			case 'auth_method':
+				return esc_html( self::format_auth_method( $item ) );
 			default:
 				return '';
 		}
@@ -155,6 +158,24 @@ class JuanMa_JWT_Sessions_List_Table extends WP_List_Table {
 			)
 		);
 		$this->_column_headers = array( $this->get_columns(), array(), array() );
+	}
+
+	/**
+	 * Password or passkey label for a session row.
+	 *
+	 * @param array<string, mixed> $item Row.
+	 * @return string
+	 */
+	private static function format_auth_method( array $item ): string {
+		$method = isset( $item['auth_method'] ) ? (string) $item['auth_method'] : '';
+		if ( 'passkey' === $method ) {
+			$passkey_id = isset( $item['passkey_id'] ) ? (int) $item['passkey_id'] : 0;
+			return $passkey_id > 0 ? 'passkey #' . $passkey_id : 'passkey';
+		}
+		if ( 'password' === $method ) {
+			return 'password';
+		}
+		return '';
 	}
 
 	/**

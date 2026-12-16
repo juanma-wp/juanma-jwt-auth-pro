@@ -9,7 +9,7 @@
  * Plugin URI: https://jwt-auth-pro.juanma.codes/
  * Text Domain: juanma-jwt-auth-pro
  * Requires at least: 6.2
- * Requires PHP: 7.4
+ * Requires PHP: 8.1
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  *
@@ -84,6 +84,13 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 	 */
 	private $openapi_spec;
 
+	/**
+	 * Passkey ceremonies.
+	 *
+	 * @var JuanMa_JWT_Passkeys|null
+	 */
+	private $passkeys = null;
+
 
 	/**
 	 * Constructor.
@@ -100,6 +107,10 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 	public function init(): void {
 		$this->load_dependencies();
 		$this->setup_constants();
+		if ( class_exists( 'JuanMa_JWT_Passkey_Schema' ) && JuanMa_JWT_Passkey_Schema::needs_install() ) {
+			$this->create_refresh_tokens_table();
+			JuanMa_JWT_Passkey_Schema::install();
+		}
 		$this->init_components();
 		$this->init_hooks();
 	}
@@ -122,6 +133,12 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-session-policy.php';
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-sessions.php';
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-openapi-spec.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-codec.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-config.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-repository.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-rate-limit.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-ceremony.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkeys.php';
 	}
 
 	/**
@@ -162,6 +179,14 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 
 		$this->auth_jwt     = new JuanMa_JWT_Auth_Pro();
 		$this->openapi_spec = new JuanMa_JWT_Auth_Pro_OpenAPI_Spec();
+		if ( class_exists( 'JuanMa_JWT_Passkeys' ) ) {
+			$this->passkeys = new JuanMa_JWT_Passkeys(
+				$this->auth_jwt,
+				new JuanMa_JWT_Passkey_Credential_Store(),
+				new JuanMa_JWT_Passkey_Challenge_Store()
+			);
+			$this->passkeys->register_hooks();
+		}
 	}
 
 	/**
@@ -216,6 +241,9 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 	 */
 	public function register_rest_routes(): void {
 		$this->auth_jwt->register_routes();
+		if ( $this->passkeys instanceof JuanMa_JWT_Passkeys ) {
+			$this->passkeys->register_routes();
+		}
 		$this->openapi_spec->register_routes();
 	}
 
@@ -273,6 +301,12 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 	 */
 	public function activate(): void {
 		$this->create_refresh_tokens_table();
+		if ( ! class_exists( 'JuanMa_JWT_Passkey_Schema' ) ) {
+			require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-repository.php';
+		}
+		if ( class_exists( 'JuanMa_JWT_Passkey_Schema' ) ) {
+			JuanMa_JWT_Passkey_Schema::install();
+		}
 	}
 
 	/**
@@ -315,6 +349,8 @@ class JuanMa_JWT_Auth_Pro_Plugin {
             created_at bigint(20) DEFAULT NULL,
             is_revoked tinyint(1) DEFAULT 0,
             token_type varchar(50) DEFAULT 'jwt',
+            auth_method varchar(20) DEFAULT NULL,
+            passkey_id bigint(20) unsigned DEFAULT NULL,
             PRIMARY KEY (id),
             KEY user_id (user_id),
             KEY token_hash (token_hash),
@@ -364,6 +400,18 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 		echo 'or define <code>JMJAP_SECRET</code> in your wp-config.php file.';
 		echo '</p></div>';
 	}
+}
+
+if ( version_compare( PHP_VERSION, '8.1', '<' ) ) {
+	add_action(
+		'admin_notices',
+		static function () {
+			echo '<div class="notice notice-error"><p>';
+			echo esc_html__( 'JuanMa JWT Auth Pro requires PHP 8.1 or newer.', 'juanma-jwt-auth-pro' );
+			echo '</p></div>';
+		}
+	);
+	return;
 }
 
 new JuanMa_JWT_Auth_Pro_Plugin();

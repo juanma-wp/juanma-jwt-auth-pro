@@ -729,3 +729,194 @@ if ( ! function_exists( 'admin_url' ) ) {
 		return 'http://example.com/wp-admin/' . ltrim( (string) $path, '/' );
 	}
 }
+
+if ( ! function_exists( 'absint' ) ) {
+	/**
+	 * @param mixed $value Value.
+	 * @return int
+	 */
+	function absint( $value ) {
+		return abs( (int) $value );
+	}
+}
+
+if ( ! function_exists( 'sanitize_email' ) ) {
+	/**
+	 * @param string $email Email.
+	 * @return string
+	 */
+	function sanitize_email( $email ) {
+		$email = trim( (string) $email );
+		$valid = filter_var( $email, FILTER_VALIDATE_EMAIL );
+		return is_string( $valid ) ? $valid : '';
+	}
+}
+
+if ( ! function_exists( 'sanitize_textarea_field' ) ) {
+	/**
+	 * @param string $value Text.
+	 * @return string
+	 */
+	function sanitize_textarea_field( $value ) {
+		return trim( (string) $value );
+	}
+}
+
+if ( ! function_exists( 'get_user_by' ) ) {
+	/**
+	 * Users from jmjap_test_users when a test sets that list.
+	 * Otherwise an id lookup returns a bare user, which bearer tests rely on.
+	 *
+	 * @param string $field Field.
+	 * @param mixed  $value Value.
+	 * @return object|false
+	 */
+	function get_user_by( $field, $value ) {
+		if ( isset( $GLOBALS['jmjap_test_users'] ) && is_array( $GLOBALS['jmjap_test_users'] ) ) {
+			foreach ( $GLOBALS['jmjap_test_users'] as $user ) {
+				if ( ! is_object( $user ) ) {
+					continue;
+				}
+				if ( 'id' === $field && (int) $user->ID === (int) $value ) {
+					return $user;
+				}
+				if ( 'login' === $field && isset( $user->user_login ) && (string) $user->user_login === (string) $value ) {
+					return $user;
+				}
+				if ( 'email' === $field && isset( $user->user_email ) && (string) $user->user_email === (string) $value ) {
+					return $user;
+				}
+			}
+			return false;
+		}
+
+		if ( 'id' === $field ) {
+			$user     = new stdClass();
+			$user->ID = (int) $value;
+			return $user;
+		}
+
+		return false;
+	}
+}
+
+if ( ! function_exists( 'get_current_user_id' ) ) {
+	/**
+	 * @return int
+	 */
+	function get_current_user_id() {
+		return isset( $GLOBALS['jmjap_test_current_user_id'] ) ? (int) $GLOBALS['jmjap_test_current_user_id'] : 0;
+	}
+}
+
+if ( ! function_exists( 'is_user_logged_in' ) ) {
+	/**
+	 * @return bool
+	 */
+	function is_user_logged_in() {
+		return get_current_user_id() > 0;
+	}
+}
+
+if ( ! function_exists( 'wp_get_current_user' ) ) {
+	/**
+	 * @return object
+	 */
+	function wp_get_current_user() {
+		$user = get_user_by( 'id', get_current_user_id() );
+		return is_object( $user ) ? $user : (object) array( 'ID' => 0 );
+	}
+}
+
+if ( ! function_exists( 'absint' ) ) {
+	/**
+	 * @param mixed $value Value.
+	 * @return int
+	 */
+	function absint( $value ) {
+		return abs( (int) $value );
+	}
+}
+
+if ( ! function_exists( 'sanitize_key' ) ) {
+	/**
+	 * @param string $key Key.
+	 * @return string
+	 */
+	function sanitize_key( $key ) {
+		$key = strtolower( (string) $key );
+		return (string) preg_replace( '/[^a-z0-9_\-]/', '', $key );
+	}
+}
+
+if ( ! function_exists( 'user_can' ) ) {
+	/**
+	 * @param int    $user_id    User ID.
+	 * @param string $capability Capability.
+	 * @return bool
+	 */
+	function user_can( $user_id, $capability ) {
+		$caps = isset( $GLOBALS['jmjap_user_caps'][ (int) $user_id ] ) ? $GLOBALS['jmjap_user_caps'][ (int) $user_id ] : array();
+		return in_array( $capability, $caps, true );
+	}
+}
+
+if ( ! function_exists( 'wp_set_auth_cookie' ) ) {
+	/**
+	 * Record WordPress auth-cookie writes. Passkey login must not call this.
+	 *
+	 * @param int  $user_id User ID.
+	 * @param bool $remember Remember.
+	 * @param mixed $secure Secure.
+	 * @return void
+	 */
+	function wp_set_auth_cookie( $user_id, $remember = false, $secure = '' ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+		if ( ! isset( $GLOBALS['jmjap_auth_cookie_calls'] ) ) {
+			$GLOBALS['jmjap_auth_cookie_calls'] = 0;
+		}
+		++$GLOBALS['jmjap_auth_cookie_calls'];
+	}
+}
+if ( ! class_exists( 'WP_REST_Request' ) ) {
+	/**
+	 * Minimal REST request for unit tests.
+	 */
+	class WP_REST_Request {
+		/**
+		 * Parameters.
+		 *
+		 * @var array<string, mixed>
+		 */
+		private $params;
+
+		/**
+		 * @param array<string, mixed> $params Parameters.
+		 */
+		public function __construct( $params = array() ) {
+			$this->params = is_array( $params ) ? $params : array();
+		}
+
+		/**
+		 * @param string $key Parameter.
+		 * @return mixed
+		 */
+		public function get_param( $key ) {
+			return $this->params[ $key ] ?? null;
+		}
+
+		/**
+		 * @return array<string, mixed>
+		 */
+		public function get_params() {
+			return $this->params;
+		}
+
+		/**
+		 * @return array<string, mixed>
+		 */
+		public function get_json_params() {
+			return $this->params;
+		}
+	}
+}
+

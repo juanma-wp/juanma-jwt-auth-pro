@@ -4,7 +4,7 @@ Tags: jwt, authentication, rest-api, security, tokens
 Requires at least: 6.2
 Tested up to: 7.2
 Stable tag: 1.4.2
-Requires PHP: 7.4
+Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -52,6 +52,17 @@ The same steps, with the requests written out for `curl` and `fetch`, are in the
 * Configurable token lifetimes, in the settings page or with the `JMJAP_ACCESS_TTL` and `JMJAP_REFRESH_TTL` constants in `wp-config.php`
 * CORS settings with a list of allowed origins, for front ends on another domain
 * Sessions stored in the database, with the IP address and user agent of each login
+* Passkeys (WebAuthn / FIDO2). An authenticated user can register passkeys and later sign in without a password. The successful login returns the same access token and refresh cookie as a password login. Passkeys stay off until you enable them under **Settings → JuanMa JWT Auth Pro**. A JavaScript example is in the plugin repository at `developer-docs/passkeys.md`.
+
+= Passkeys =
+
+Passkeys are optional. Turn them on in **Settings → JuanMa JWT Auth Pro**. The relying party ID defaults to the hostname of the site home URL, and the allowed origins default to the home and site URL origins. HTTPS is required, except for `http://localhost`.
+
+* `POST /wp-json/jwt/v1/passkeys/register/options` and `POST /wp-json/jwt/v1/passkeys/register/verify` register a passkey for a user who is already authenticated (Bearer token, or a WordPress cookie plus the REST nonce).
+* `POST /wp-json/jwt/v1/passkeys/login/options` and `POST /wp-json/jwt/v1/passkeys/login/verify` sign the user in. Leave out `username` for a usernameless passkey. On success the response matches `POST /jwt/v1/token`.
+* `GET /wp-json/jwt/v1/passkeys`, `PATCH /wp-json/jwt/v1/passkeys/<id>`, and `DELETE /wp-json/jwt/v1/passkeys/<id>` list, rename, and revoke the current user's passkeys. The same actions are on the user profile screen.
+
+`define( 'JMJAP_PASSKEYS', true );` in `wp-config.php` overrides the checkbox. `JMJAP_PASSKEY_RP_ID` and `JMJAP_PASSKEY_ORIGINS` override the relying party ID and the origin list.
 
 = Documentation, guides and examples =
 
@@ -102,6 +113,10 @@ Localhost HTTP is supported for development with `SameSite=Lax` (another port on
 = Can I use this with mobile apps? =
 
 Yes! JWT Auth Pro is designed specifically for modern applications including mobile apps, SPAs, and API integrations.
+
+= Can users sign in with a passkey? =
+
+Yes, after an administrator enables passkeys under **Settings → JuanMa JWT Auth Pro**. A user who is already logged in registers a passkey from your app (or you manage existing passkeys on the WordPress profile screen). The next sign-in can use the passkey instead of the password and receives the same access token and refresh cookie. The flow is the plugin's REST API, so a headless client calls it with `navigator.credentials`. See the Passkeys section above.
 
 = How do I revoke a user's session? =
 
@@ -161,6 +176,9 @@ Changing a password revokes all of that user's sessions, including their access 
 * IP and User Agent metadata for enhanced security
 
 == Upgrade Notice ==
+
+= Unreleased =
+Requires PHP 8.1. PHP 7.4 and 8.0 will not load this plugin. Passkey public keys are stored as COSE key bytes from web-auth/webauthn-lib 4.9. Credentials created by the earlier unreleased passkey code are not migrated.
 
 = 1.4.0 =
 Revoking all sessions or changing a password also invalidates previously issued access tokens by default. Affected clients must sign in again.

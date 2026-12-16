@@ -219,7 +219,26 @@ class JuanMa_JWT_Auth_Pro {
 			);
 		}
 
-		// Generate access token (JWT).
+		return $this->issue_session_for_user(
+			$user,
+			array(
+				'auth_method' => 'password',
+			)
+		);
+	}
+
+	/**
+	 * Issue the access token and refresh cookie returned by password login.
+	 *
+	 * This does not call wp_set_auth_cookie(). Passkeys and passwords both
+	 * create a JWT session only. $session_meta is stored on the refresh-token
+	 * row and copied forward when that refresh token rotates.
+	 *
+	 * @param WP_User              $user         Authenticated user.
+	 * @param array<string, mixed> $session_meta auth_method and optional passkey_id.
+	 * @return WP_REST_Response
+	 */
+	public function issue_session_for_user( $user, array $session_meta = array() ) {
 		$now           = time();
 		$access_claims = array(
 			'roles' => array_values( $user->roles ),
@@ -234,7 +253,7 @@ class JuanMa_JWT_Auth_Pro {
 		$refresh_expires = $now + $refresh_ttl;
 
 		// Store refresh token.
-		$this->store_refresh_token( $user->ID, $refresh_token, $refresh_expires );
+		$this->store_refresh_token( (int) $user->ID, $refresh_token, $refresh_expires, $session_meta );
 
 		// Set refresh token as HTTPOnly cookie with environment-aware configuration.
 		// Path, httponly, and secure are auto-detected based on environment.
@@ -244,15 +263,13 @@ class JuanMa_JWT_Auth_Pro {
 			$refresh_expires
 		);
 
-		$response_data = array(
-			'access_token' => $access_token,
-			'token_type'   => 'Bearer',
-			'expires_in'   => $access_ttl,
-			'user'         => wp_auth_jwt_format_user_data( $user ),
-		);
-
 		return wp_auth_jwt_success_response(
-			$response_data,
+			array(
+				'access_token' => $access_token,
+				'token_type'   => 'Bearer',
+				'expires_in'   => $access_ttl,
+				'user'         => wp_auth_jwt_format_user_data( $user ),
+			),
 			'Authentication successful'
 		);
 	}
@@ -361,7 +378,13 @@ class JuanMa_JWT_Auth_Pro {
 			$refresh_expires   = $now + $this->refresh_ttl();
 
 			// Rotate refresh token (revoke old, create new).
-			$this->rotate_refresh_token( $refresh_token, $new_refresh_token, (int) $user->ID, $refresh_expires );
+			$this->rotate_refresh_token(
+				$refresh_token,
+				$new_refresh_token,
+				(int) $user->ID,
+				$refresh_expires,
+				self::preserved_session_meta( $token_data )
+			);
 
 			// Set new refresh token cookie with environment-aware configuration.
 			// Path, httponly, and secure are auto-detected based on environment.
@@ -529,26 +552,66 @@ class JuanMa_JWT_Auth_Pro {
 	/**
 	 * Store a refresh token in the database.
 	 *
-	 * @param int    $user_id      User ID to associate with token.
-	 * @param string $refresh_token Raw refresh token.
-	 * @param int    $expires_at   Token expiration timestamp.
+	 * @param int                  $user_id       User ID to associate with token.
+	 * @param string               $refresh_token Raw refresh token.
+	 * @param int                  $expires_at    Token expiration timestamp.
+	 * @param array<string, mixed> $metadata      auth_method, passkey_id, and issued_at.
 	 * @return bool True on success, false on failure.
 	 */
-	public function store_refresh_token( int $user_id, string $refresh_token, int $expires_at ): bool {
+	public function store_refresh_token( int $user_id, string $refresh_token, int $expires_at, array $metadata = array() ): bool {
 		if ( ! $this->refresh_token_manager ) {
 			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 				error_log( 'JWT Auth: Cannot store refresh token - RefreshTokenManager not initialized' );
 			}
 			return false;
 		}
+		$metadata['issued_at'] = time();
 		return $this->refresh_token_manager->store(
 			$user_id,
 			$refresh_token,
 			$expires_at,
-			array(
-				'issued_at' => time(),
-			)
+			self::session_meta_for_storage( $metadata )
 		);
+	}
+
+	/**
+	 * Auth method and passkey id copied onto a rotated refresh token.
+	 *
+	 * @param array<string, mixed> $token_data Current refresh-token row.
+	 * @return array<string, mixed>
+	 */
+	public static function preserved_session_meta( array $token_data ): array {
+		$meta = array();
+		if ( isset( $token_data['auth_method'] ) ) {
+			$meta['auth_method'] = $token_data['auth_method'];
+		}
+		if ( isset( $token_data['passkey_id'] ) ) {
+			$meta['passkey_id'] = $token_data['passkey_id'];
+		}
+		return self::session_meta_for_storage( $meta );
+	}
+
+	/**
+	 * Keep only the session fields this plugin stores.
+	 *
+	 * @param array<string, mixed> $metadata Proposed metadata.
+	 * @return array<string, mixed>
+	 */
+	private static function session_meta_for_storage( array $metadata ): array {
+		$stored = array();
+		if ( isset( $metadata['issued_at'] ) ) {
+			$stored['issued_at'] = (int) $metadata['issued_at'];
+		}
+		if ( isset( $metadata['auth_method'] ) && is_string( $metadata['auth_method'] ) ) {
+			$method = sanitize_key( $metadata['auth_method'] );
+			if ( in_array( $method, array( 'password', 'passkey' ), true ) ) {
+				$stored['auth_method'] = $method;
+			}
+		}
+		if ( isset( $metadata['passkey_id'] ) && is_numeric( $metadata['passkey_id'] ) && (int) $metadata['passkey_id'] > 0 ) {
+			$stored['passkey_id'] = (int) $metadata['passkey_id'];
+		}
+		return $stored;
 	}
 
 	/**
@@ -582,27 +645,27 @@ class JuanMa_JWT_Auth_Pro {
 	/**
 	 * Update an existing refresh token with new values (using token rotation).
 	 *
-	 * @param string $old_refresh_token Old refresh token to revoke.
-	 * @param string $new_refresh_token New refresh token value.
-	 * @param int    $user_id           User ID.
-	 * @param int    $expires_at        New expiration timestamp.
+	 * @param string               $old_refresh_token Old refresh token to revoke.
+	 * @param string               $new_refresh_token New refresh token value.
+	 * @param int                  $user_id           User ID.
+	 * @param int                  $expires_at        New expiration timestamp.
+	 * @param array<string, mixed> $metadata          Session fields to keep.
 	 * @return bool True on success, false on failure.
 	 */
-	private function rotate_refresh_token( string $old_refresh_token, string $new_refresh_token, int $user_id, int $expires_at ): bool {
+	private function rotate_refresh_token( string $old_refresh_token, string $new_refresh_token, int $user_id, int $expires_at, array $metadata = array() ): bool {
 		if ( ! $this->refresh_token_manager ) {
 			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 				error_log( 'JWT Auth: Cannot rotate refresh token - RefreshTokenManager not initialized' );
 			}
 			return false;
 		}
+		$metadata['issued_at'] = time();
 		return $this->refresh_token_manager->rotate(
 			$old_refresh_token,
 			$new_refresh_token,
 			$user_id,
 			$expires_at,
-			array(
-				'issued_at' => time(),
-			)
+			self::session_meta_for_storage( $metadata )
 		);
 	}
 
@@ -667,7 +730,7 @@ class JuanMa_JWT_Auth_Pro {
 				'total' => 0,
 			);
 		}
-		return $this->refresh_token_manager->listActive( $page, $per_page, $user_id );
+		return $this->attach_session_meta( $this->refresh_token_manager->listActive( $page, $per_page, $user_id ) );
 	}
 
 	/**
@@ -681,7 +744,73 @@ class JuanMa_JWT_Auth_Pro {
 			return null;
 		}
 		$row = $this->refresh_token_manager->findById( $token_id );
-		return is_array( $row ) ? $row : null;
+		if ( ! is_array( $row ) ) {
+			return null;
+		}
+		$with_meta = $this->attach_session_meta(
+			array(
+				'items' => array( $row ),
+				'total' => 1,
+			)
+		);
+		return $with_meta['items'][0];
+	}
+
+	/**
+	 * Add auth_method and passkey_id, which the toolkit list query does not select.
+	 *
+	 * @param array{items: array<int, array<string, mixed>>, total: int} $result Session page.
+	 * @return array{items: array<int, array<string, mixed>>, total: int}
+	 */
+	private function attach_session_meta( array $result ): array {
+		global $wpdb;
+
+		if ( empty( $result['items'] ) ) {
+			return $result;
+		}
+
+		$table = $wpdb->prefix . 'jwt_refresh_tokens';
+		if ( 1 !== preg_match( '/^[A-Za-z0-9_]+$/', $table ) ) {
+			return $result;
+		}
+
+		$ids = array();
+		foreach ( $result['items'] as $item ) {
+			if ( isset( $item['id'] ) ) {
+				$ids[] = (int) $item['id'];
+			}
+		}
+		if ( empty( $ids ) ) {
+			return $result;
+		}
+
+		$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		$rows         = $wpdb->get_results(
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table is allowlisted. Placeholders match $ids.
+				"SELECT id, auth_method, passkey_id FROM `{$table}` WHERE id IN ({$placeholders})",
+				$ids
+			),
+			ARRAY_A
+		);
+		if ( ! is_array( $rows ) || empty( $rows ) ) {
+			return $result;
+		}
+
+		$by_id = array();
+		foreach ( $rows as $row ) {
+			$by_id[ (int) $row['id'] ] = $row;
+		}
+		foreach ( $result['items'] as $index => $item ) {
+			$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+			if ( ! isset( $by_id[ $id ] ) ) {
+				continue;
+			}
+			$result['items'][ $index ]['auth_method'] = isset( $by_id[ $id ]['auth_method'] ) ? (string) $by_id[ $id ]['auth_method'] : '';
+			$result['items'][ $index ]['passkey_id']  = isset( $by_id[ $id ]['passkey_id'] ) && is_numeric( $by_id[ $id ]['passkey_id'] ) ? (int) $by_id[ $id ]['passkey_id'] : null;
+		}
+
+		return $result;
 	}
 
 	/**

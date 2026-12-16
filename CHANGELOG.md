@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Passkeys (WebAuthn / FIDO2) on `jwt/v1`. An authenticated user can register passkeys, then sign in at `POST /passkeys/login/verify` (including usernameless discoverable credentials) and receive the same access token and refresh cookie as `POST /jwt/v1/token`. That login does not create a WordPress auth cookie. Challenges are single-use, origin and RP ID are checked, signature counters use compare-and-set, and attempts are rate limited. Revoked passkeys are rejected. Refresh-token rows record `auth_method` and `passkey_id`, and rotation keeps them. Passkeys are off until enabled in settings. Users can list, rename, and revoke passkeys over REST or on their profile. Ceremonies use `web-auth/webauthn-lib` 4.9 (Strauss-prefixed as `JuanmaJwtAuthPro\Vendor`). Attestation is `none` only. The stored public key is the COSE key from that library. This branch has not shipped passkey rows, so there is no migration from the earlier unreleased PEM format.
+
+### Changed
+- **Breaking:** the plugin requires PHP 8.1. PHP 7.4 and 8.0 are no longer supported. WordPress 6.2 remains the minimum. `web-auth/webauthn-lib` 4.9 needs PHP 8.1 and does not require a newer WordPress.
+
 ## [1.4.2] - 2026-12-12
 
 ### Changed
