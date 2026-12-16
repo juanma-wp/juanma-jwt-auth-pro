@@ -213,13 +213,15 @@ class JMJAP_Passkey_Client {
 		}
 
 		$details = openssl_pkey_get_details( $this->private );
+		$x       = str_pad( $details['ec']['x'], 32, "\0", STR_PAD_LEFT );
+		$y       = str_pad( $details['ec']['y'], 32, "\0", STR_PAD_LEFT );
 		$cose    = JMJAP_Cbor::encode(
 			array(
 				array( 1, 2 ),
 				array( 3, -7 ),
 				array( -1, 1 ),
-				array( -2, new JMJAP_Cbor_Bytes( $details['ec']['x'] ) ),
-				array( -3, new JMJAP_Cbor_Bytes( $details['ec']['y'] ) ),
+				array( -2, new JMJAP_Cbor_Bytes( $x ) ),
+				array( -3, new JMJAP_Cbor_Bytes( $y ) ),
 			)
 		);
 

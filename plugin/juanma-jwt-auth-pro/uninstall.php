@@ -53,11 +53,11 @@ $wpdb->delete(
 	array( '%s' )
 );
 
-	$jmjap_passkey_tables = array(
-		$wpdb->prefix . 'jmjap_passkeys',
-		$wpdb->prefix . 'jmjap_passkey_challenges',
-		$wpdb->prefix . 'jmjap_passkey_limits',
-	);
+$jmjap_passkey_tables = array(
+	$wpdb->prefix . 'jmjap_passkeys',
+	$wpdb->prefix . 'jmjap_passkey_challenges',
+	$wpdb->prefix . 'jmjap_passkey_limits',
+);
 foreach ( $jmjap_passkey_tables as $jmjap_passkey_table ) {
 	if ( preg_match( '/^[a-zA-Z0-9_]+$/', $jmjap_passkey_table ) ) {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.NotPrepared
