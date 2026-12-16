@@ -77,10 +77,16 @@ for ( $i = 0; $i < $zip->numFiles; $i++ ) {
 			$failures[] = 'RefreshTokenManager.php is not in the prefixed namespace.';
 		}
 	}
+	if ( false !== strpos( $name, '/lbuchs/' ) ) {
+		$failures[] = "lbuchs/webauthn shipped: {$name}";
+	}
 	if ( '.php' === substr( $name, -4 ) ) {
 		$source = $zip->getFromIndex( $i );
 		if ( preg_match( '/^\s*(namespace|use)\s+WPRestAuth\\\\AuthToolkit\\\\/m', $source ) ) {
 			$failures[] = "Unprefixed toolkit class file shipped: {$name}";
+		}
+		if ( false !== strpos( $name, 'vendor-prefixed/' ) && preg_match( '/^\s*namespace\s+(Webauthn|Symfony|Cose|CBOR|Psr|lbuchs)\\\\/m', $source ) ) {
+			$failures[] = "Unprefixed third-party namespace shipped: {$name}";
 		}
 	}
 	if ( 'installed.json' === basename( $name ) && false !== strpos( $name, 'vendor-prefixed/' ) ) {

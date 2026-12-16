@@ -1,16 +1,17 @@
 <?php
 /**
- * WebAuthn ceremony wrapper around the prefixed lbuchs/webauthn library.
+ * WebAuthn ceremony wrapper around the prefixed web-auth/webauthn-lib.
  *
  * The library checks the attestation or assertion signature, the RP ID hash,
  * user presence, user verification, and the signature counter. This class
- * adds an exact origin allowlist before that, because the library treats the
- * RP ID as a suffix of the host without requiring a dot boundary.
+ * still applies the site's exact origin allowlist first. Attestation is
+ * "none" only, so no attestation statement is verified and the FIDO metadata
+ * service is never called. A counter that stays at 0 is accepted by the
+ * library before this plugin's compare-and-set.
  *
- * Attestation is requested as "none". packed, apple, android-key, tpm and
- * fido-u2f are still accepted when an authenticator sends them. Their
- * signatures are checked locally. The FIDO metadata service is never called,
- * and android-safetynet is not accepted.
+ * web-auth/webauthn-lib 4.9 reads rpId on creation options, which do not
+ * declare that property, and then falls through to rp->id. The warning is
+ * ignored for that property only.
  *
  * @package JM_JWTAuthPro
  */
@@ -18,6 +19,26 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+use JuanmaJwtAuthPro\Vendor\Symfony\Component\Uid\Uuid;
+use JuanmaJwtAuthPro\Vendor\Webauthn\AttestationStatement\AttestationObjectLoader;
+use JuanmaJwtAuthPro\Vendor\Webauthn\AttestationStatement\AttestationStatementSupportManager;
+use JuanmaJwtAuthPro\Vendor\Webauthn\AuthenticatorAssertionResponse;
+use JuanmaJwtAuthPro\Vendor\Webauthn\AuthenticatorAssertionResponseValidator;
+use JuanmaJwtAuthPro\Vendor\Webauthn\AuthenticatorAttestationResponse;
+use JuanmaJwtAuthPro\Vendor\Webauthn\AuthenticatorAttestationResponseValidator;
+use JuanmaJwtAuthPro\Vendor\Webauthn\AuthenticatorSelectionCriteria;
+use JuanmaJwtAuthPro\Vendor\Webauthn\CeremonyStep\CeremonyStepManagerFactory;
+use JuanmaJwtAuthPro\Vendor\Webauthn\Exception\CounterException;
+use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialCreationOptions;
+use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialDescriptor;
+use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialLoader;
+use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialParameters;
+use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialRequestOptions;
+use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialRpEntity;
+use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialSource;
+use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialUserEntity;
+use JuanmaJwtAuthPro\Vendor\Webauthn\TrustPath\EmptyTrustPath;
 
 // The WebAuthn library's public objects use the spec's camelCase names.
 // phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
@@ -27,104 +48,90 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class JuanMa_JWT_Passkey_Ceremony {
 
-	const LIBRARY = 'JuanmaJwtAuthPro\\Vendor\\lbuchs\\WebAuthn\\WebAuthn';
-
-	/**
-	 * Formats whose signatures the library can check without a network call.
-	 *
-	 * @var string[]
-	 */
-	private static $formats = array( 'none', 'packed', 'apple', 'android-key', 'tpm', 'fido-u2f' );
+	const LIBRARY = 'JuanmaJwtAuthPro\\Vendor\\Webauthn\\AuthenticatorAttestationResponseValidator';
 
 	/**
 	 * PublicKeyCredentialCreationOptions for an authenticated user.
 	 *
-	 * @param string             $user_handle   Raw user handle, 1 to 64 bytes.
-	 * @param string             $user_name     Account login.
-	 * @param string             $display_name  Account display name.
-	 * @param array<int, string> $exclude_ids Raw credential ids to exclude.
+	 * @param string             $user_handle  Raw user handle, 1 to 64 bytes.
+	 * @param string             $user_name    Account login.
+	 * @param string             $display_name Account display name.
+	 * @param array<int, string> $exclude_ids  Raw credential ids to exclude.
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function creation_options( string $user_handle, string $user_name, string $display_name, array $exclude_ids ) {
-		$library = $this->library( JuanMa_JWT_Passkey_Config::rp_name(), JuanMa_JWT_Passkey_Config::rp_id() );
-		if ( is_wp_error( $library ) ) {
-			return $library;
+		if ( ! $this->library_ready() ) {
+			return $this->not_installed();
 		}
 
-		try {
-			$args = $library->getCreateArgs(
-				$user_handle,
-				$user_name,
-				$display_name,
-				JuanMa_JWT_Passkey_Config::challenge_ttl(),
-				'required',
-				true,
-				null,
-				$exclude_ids
+		$challenge = random_bytes( 32 );
+		$encoded   = JuanMa_JWT_Passkey_Codec::base64url_encode( $challenge );
+		$exclude   = array();
+		foreach ( $exclude_ids as $raw ) {
+			if ( ! is_string( $raw ) || '' === $raw ) {
+				continue;
+			}
+			$exclude[] = array(
+				'type' => 'public-key',
+				'id'   => JuanMa_JWT_Passkey_Codec::base64url_encode( $raw ),
 			);
-		} catch ( \Throwable $exception ) {
-			return $this->library_error( $exception, 'passkey_rejected' );
 		}
 
-		if ( isset( $args->publicKey->extensions ) ) {
-			unset( $args->publicKey->extensions );
+		$public_key = array(
+			'rp'                     => array(
+				'name' => JuanMa_JWT_Passkey_Config::rp_name(),
+				'id'   => JuanMa_JWT_Passkey_Config::rp_id(),
+			),
+			'user'                   => array(
+				'name'        => $user_name,
+				'id'          => JuanMa_JWT_Passkey_Codec::base64url_encode( $user_handle ),
+				'displayName' => '' !== $display_name ? $display_name : $user_name,
+			),
+			'challenge'              => $encoded,
+			'pubKeyCredParams'       => array(
+				array(
+					'type' => 'public-key',
+					'alg'  => -7,
+				),
+				array(
+					'type' => 'public-key',
+					'alg'  => -257,
+				),
+			),
+			'timeout'                => JuanMa_JWT_Passkey_Config::challenge_ttl() * 1000,
+			'attestation'            => 'none',
+			'authenticatorSelection' => array(
+				'residentKey'        => 'required',
+				'requireResidentKey' => true,
+				'userVerification'   => 'required',
+			),
+		);
+		if ( ! empty( $exclude ) ) {
+			$public_key['excludeCredentials'] = $exclude;
 		}
-		$args->publicKey->attestation = 'none';
 
-		$options = $this->to_array( $args );
-		if ( ! is_array( $options ) || empty( $options['publicKey']['challenge'] ) ) {
-			return wp_auth_jwt_error_response( 'passkey_rejected', 'Could not create a passkey challenge', 500 );
-		}
-
-		return $options;
+		return array( 'publicKey' => $public_key );
 	}
 
 	/**
 	 * PublicKeyCredentialRequestOptions.
 	 *
-	 * @param array<int, array<string, mixed>> $credentials Credentials to allow. Empty for discoverable login.
+	 * @param array<int, array<string, mixed>> $credentials        Credentials to allow. Empty for discoverable login.
 	 * @param bool                             $include_allow_list Whether to send allowCredentials.
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function request_options( array $credentials, bool $include_allow_list ) {
-		$library = $this->library( JuanMa_JWT_Passkey_Config::rp_name(), JuanMa_JWT_Passkey_Config::rp_id() );
-		if ( is_wp_error( $library ) ) {
-			return $library;
+		if ( ! $this->library_ready() ) {
+			return $this->not_installed();
 		}
 
-		$ids = array();
-		if ( $include_allow_list ) {
-			foreach ( $credentials as $credential ) {
-				if ( empty( $credential['credential_id'] ) || ! is_string( $credential['credential_id'] ) ) {
-					continue;
-				}
-				$raw = JuanMa_JWT_Passkey_Codec::base64url_decode( $credential['credential_id'] );
-				if ( is_string( $raw ) && '' !== $raw ) {
-					$ids[] = $raw;
-				}
-			}
-		}
+		$public_key = array(
+			'challenge'        => JuanMa_JWT_Passkey_Codec::base64url_encode( random_bytes( 32 ) ),
+			'timeout'          => JuanMa_JWT_Passkey_Config::challenge_ttl() * 1000,
+			'rpId'             => JuanMa_JWT_Passkey_Config::rp_id(),
+			'userVerification' => 'required',
+		);
 
-		try {
-			$args = $library->getGetArgs(
-				$ids,
-				JuanMa_JWT_Passkey_Config::challenge_ttl(),
-				true,
-				true,
-				true,
-				true,
-				true
-			);
-		} catch ( \Throwable $exception ) {
-			return $this->library_error( $exception, 'passkey_rejected' );
-		}
-
-		$options = $this->to_array( $args );
-		if ( ! is_array( $options ) || empty( $options['publicKey']['challenge'] ) ) {
-			return wp_auth_jwt_error_response( 'passkey_rejected', 'Could not create a passkey challenge', 500 );
-		}
-
-		unset( $options['publicKey']['allowCredentials'] );
 		if ( $include_allow_list && ! empty( $credentials ) ) {
 			$allow = array();
 			foreach ( $credentials as $credential ) {
@@ -142,115 +149,158 @@ class JuanMa_JWT_Passkey_Ceremony {
 				$allow[] = $entry;
 			}
 			if ( ! empty( $allow ) ) {
-				$options['publicKey']['allowCredentials'] = $allow;
+				$public_key['allowCredentials'] = $allow;
 			}
 		}
 
-		return $options;
+		return array( 'publicKey' => $public_key );
 	}
 
 	/**
 	 * Verify a registration response.
 	 *
-	 * @param string $client_data_json   Raw clientDataJSON bytes.
-	 * @param string $attestation_object Raw attestationObject bytes.
-	 * @param string $challenge_raw      Challenge bytes issued by this site.
+	 * The stored public key is the COSE key bytes, base64url encoded. This
+	 * branch has not shipped credentials, so older PEM rows are not migrated.
+	 *
+	 * @param array<string, mixed> $payload       Browser credential JSON.
+	 * @param string               $challenge_raw Challenge bytes issued by this site.
+	 * @param string               $user_handle   Raw user handle sent in the creation options.
 	 * @return array{credential_id:string,public_key:string,sign_count:int,aaguid:string}|WP_Error
 	 */
-	public function verify_registration( string $client_data_json, string $attestation_object, string $challenge_raw ) {
-		$client = $this->assert_client_data( $client_data_json, 'webauthn.create' );
+	public function verify_registration( array $payload, string $challenge_raw, string $user_handle ) {
+		$client_data = $this->client_data_bytes( $payload );
+		if ( is_wp_error( $client_data ) ) {
+			return $client_data;
+		}
+		$client = $this->assert_client_data( $client_data, 'webauthn.create' );
 		if ( is_wp_error( $client ) ) {
 			return $client;
 		}
-
-		$library = $this->library( JuanMa_JWT_Passkey_Config::rp_name(), JuanMa_JWT_Passkey_Config::rp_id() );
-		if ( is_wp_error( $library ) ) {
-			return $library;
+		if ( ! $this->library_ready() ) {
+			return $this->not_installed();
 		}
 
 		try {
-			$data = $library->processCreate(
-				$client_data_json,
-				$attestation_object,
-				$challenge_raw,
-				true,
-				true,
-				false
+			$credential = $this->load_credential( $payload );
+			$response   = $credential->response;
+			if ( ! $response instanceof AuthenticatorAttestationResponse ) {
+				return wp_auth_jwt_error_response( 'invalid_passkey', 'The passkey response is not valid', 400 );
+			}
+
+			$options = $this->creation_options_object( $challenge_raw, $user_handle );
+			$source  = $this->without_rpid_notice(
+				static function () use ( $response, $options ) {
+					$factory = new CeremonyStepManagerFactory();
+					$factory->setSecuredRelyingPartyId( array( 'localhost' ) );
+					$validator = AuthenticatorAttestationResponseValidator::create(
+						null,
+						null,
+						null,
+						null,
+						null,
+						$factory->creationCeremony()
+					);
+					return $validator->check( $response, $options, JuanMa_JWT_Passkey_Config::rp_id() );
+				}
 			);
 		} catch ( \Throwable $exception ) {
-			return $this->library_error( $exception, 'passkey_rejected' );
+			return $this->library_error( $exception, $this->failure_code( $exception ) );
 		}
 
-		$credential_id = isset( $data->credentialId ) ? (string) $data->credentialId : '';
-		$public_key    = isset( $data->credentialPublicKey ) ? (string) $data->credentialPublicKey : '';
-		$length        = strlen( $credential_id );
-		if ( $length < 16 || $length > 1023 || '' === $public_key ) {
+		if ( ! $source instanceof PublicKeyCredentialSource || '' === $source->credentialPublicKey ) {
 			return wp_auth_jwt_error_response( 'passkey_rejected', 'The passkey could not be verified', 400 );
-		}
-		if ( false === openssl_pkey_get_public( $public_key ) ) {
-			return wp_auth_jwt_error_response( 'passkey_rejected', 'The passkey could not be verified', 400 );
-		}
-
-		$counter = isset( $data->signatureCounter ) ? (int) $data->signatureCounter : 0;
-		if ( $counter < 0 ) {
-			$counter = 0;
 		}
 
 		return array(
-			'credential_id' => $credential_id,
-			'public_key'    => $public_key,
-			'sign_count'    => $counter,
-			'aaguid'        => self::format_aaguid( isset( $data->AAGUID ) ? (string) $data->AAGUID : '' ),
+			'credential_id' => $source->publicKeyCredentialId,
+			'public_key'    => JuanMa_JWT_Passkey_Codec::base64url_encode( $source->credentialPublicKey ),
+			'sign_count'    => $source->counter,
+			'aaguid'        => $source->aaguid->toRfc4122(),
 		);
 	}
 
 	/**
-	 * Verify an authentication assertion.
+	 * Verify an assertion.
 	 *
-	 * @param string $client_data_json Raw clientDataJSON bytes.
-	 * @param string $authenticator_data Raw authenticatorData bytes.
-	 * @param string $signature        Raw signature bytes.
-	 * @param string $public_key_pem   Stored PEM public key.
-	 * @param string $challenge_raw    Challenge bytes issued by this site.
-	 * @param int    $prev_sign_count  Stored counter.
+	 * @param array<string, mixed> $payload          Browser credential JSON.
+	 * @param string               $public_key_b64   Stored COSE key, base64url.
+	 * @param string               $credential_id_b64 Stored credential id, base64url.
+	 * @param string               $user_handle      Raw user handle.
+	 * @param string               $challenge_raw    Challenge bytes issued by this site.
+	 * @param int                  $previous_counter Stored counter.
+	 * @param string               $aaguid           Stored AAGUID, or empty.
 	 * @return array{sign_count:int}|WP_Error
 	 */
-	public function verify_assertion( string $client_data_json, string $authenticator_data, string $signature, string $public_key_pem, string $challenge_raw, int $prev_sign_count ) {
-		$client = $this->assert_client_data( $client_data_json, 'webauthn.get' );
+	public function verify_assertion( array $payload, string $public_key_b64, string $credential_id_b64, string $user_handle, string $challenge_raw, int $previous_counter, string $aaguid ) {
+		$client_data = $this->client_data_bytes( $payload );
+		if ( is_wp_error( $client_data ) ) {
+			return $client_data;
+		}
+		$client = $this->assert_client_data( $client_data, 'webauthn.get' );
 		if ( is_wp_error( $client ) ) {
 			return $client;
 		}
+		if ( ! $this->library_ready() ) {
+			return $this->not_installed();
+		}
 
-		$library = $this->library( JuanMa_JWT_Passkey_Config::rp_name(), JuanMa_JWT_Passkey_Config::rp_id() );
-		if ( is_wp_error( $library ) ) {
-			return $library;
+		$cose = JuanMa_JWT_Passkey_Codec::base64url_decode( $public_key_b64 );
+		$id   = JuanMa_JWT_Passkey_Codec::base64url_decode( $credential_id_b64 );
+		if ( ! is_string( $cose ) || '' === $cose || ! is_string( $id ) || '' === $id ) {
+			return wp_auth_jwt_error_response( 'invalid_credentials', 'Invalid credentials', 403 );
 		}
 
 		try {
-			$library->processGet(
-				$client_data_json,
-				$authenticator_data,
-				$signature,
-				$public_key_pem,
+			$credential = $this->load_credential( $payload );
+			$response   = $credential->response;
+			if ( ! $response instanceof AuthenticatorAssertionResponse ) {
+				return wp_auth_jwt_error_response( 'invalid_passkey', 'The passkey response is not valid', 400 );
+			}
+
+			$uuid    = '' !== $aaguid ? $aaguid : '00000000-0000-0000-0000-000000000000';
+			$source  = PublicKeyCredentialSource::create(
+				$id,
+				'public-key',
+				array(),
+				'none',
+				EmptyTrustPath::create(),
+				Uuid::fromString( $uuid ),
+				$cose,
+				$user_handle,
+				$previous_counter
+			);
+			$options = PublicKeyCredentialRequestOptions::create(
 				$challenge_raw,
-				$prev_sign_count,
-				true,
-				true
+				JuanMa_JWT_Passkey_Config::rp_id(),
+				array( PublicKeyCredentialDescriptor::create( 'public-key', $id ) ),
+				AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_REQUIRED,
+				$this->timeout_ms()
+			);
+			$updated = $this->without_rpid_notice(
+				static function () use ( $source, $response, $options, $user_handle ) {
+					$factory = new CeremonyStepManagerFactory();
+					$factory->setSecuredRelyingPartyId( array( 'localhost' ) );
+					$validator  = AuthenticatorAssertionResponseValidator::create(
+						null,
+						null,
+						null,
+						null,
+						null,
+						$factory->requestCeremony()
+					);
+					$identified = '' !== $user_handle ? $user_handle : null;
+					return $validator->check( $source, $response, $options, JuanMa_JWT_Passkey_Config::rp_id(), $identified );
+				}
 			);
 		} catch ( \Throwable $exception ) {
-			$code = 'invalid_credentials';
-			if ( $exception instanceof \Exception && in_array( (int) $exception->getCode(), array( 4, 5 ), true ) ) {
-				$code = 'passkey_origin';
-			}
-			return $this->library_error( $exception, $code );
+			return $this->library_error( $exception, $this->failure_code( $exception ) );
 		}
 
-		$next = $library->getSignatureCounter();
-		if ( ! is_int( $next ) || $next < 0 ) {
-			$next = 0;
+		if ( ! $updated instanceof PublicKeyCredentialSource ) {
+			return wp_auth_jwt_error_response( 'passkey_rejected', 'The passkey could not be verified', 400 );
 		}
 
-		return array( 'sign_count' => $next );
+		return array( 'sign_count' => $updated->counter );
 	}
 
 	/**
@@ -343,31 +393,155 @@ class JuanMa_JWT_Passkey_Ceremony {
 	}
 
 	/**
-	 * Build the prefixed WebAuthn library for this relying party.
+	 * Whether the prefixed library can be loaded.
 	 *
-	 * @param string $rp_name RP name.
-	 * @param string $rp_id   RP ID.
-	 * @return object|WP_Error
+	 * @return bool
 	 */
-	private function library( string $rp_name, string $rp_id ) {
-		if ( ! class_exists( self::LIBRARY ) ) {
-			return wp_auth_jwt_error_response(
-				'passkey_not_configured',
-				'Passkey support is not installed',
-				500
-			);
+	private function library_ready(): bool {
+		return class_exists( self::LIBRARY );
+	}
+
+	/**
+	 * Library missing from the prefixed build.
+	 *
+	 * @return WP_Error
+	 */
+	private function not_installed() {
+		return wp_auth_jwt_error_response(
+			'passkey_not_configured',
+			'Passkey support is not installed',
+			500
+		);
+	}
+
+	/**
+	 * Decode clientDataJSON from the browser payload.
+	 *
+	 * @param array<string, mixed> $payload Payload.
+	 * @return string|WP_Error
+	 */
+	private function client_data_bytes( array $payload ) {
+		$encoded = '';
+		if ( isset( $payload['response'] ) && is_array( $payload['response'] ) && isset( $payload['response']['clientDataJSON'] ) && is_string( $payload['response']['clientDataJSON'] ) ) {
+			$encoded = $payload['response']['clientDataJSON'];
+		} elseif ( isset( $payload['clientDataJSON'] ) && is_string( $payload['clientDataJSON'] ) ) {
+			$encoded = $payload['clientDataJSON'];
+		}
+		$raw = JuanMa_JWT_Passkey_Codec::base64url_decode( $encoded );
+		if ( ! is_string( $raw ) || '' === $raw ) {
+			return wp_auth_jwt_error_response( 'invalid_passkey', 'The passkey response is not valid', 400 );
+		}
+		return $raw;
+	}
+
+	/**
+	 * Browser JSON the library loader accepts.
+	 *
+	 * @param array<string, mixed> $payload Payload.
+	 * @return array<string, mixed>
+	 */
+	private function credential_json( array $payload ): array {
+		$response = array();
+		if ( isset( $payload['response'] ) && is_array( $payload['response'] ) ) {
+			$response = $payload['response'];
+		}
+		foreach ( array( 'clientDataJSON', 'attestationObject', 'authenticatorData', 'signature', 'userHandle' ) as $key ) {
+			if ( ! isset( $response[ $key ] ) && isset( $payload[ $key ] ) && is_string( $payload[ $key ] ) ) {
+				$response[ $key ] = $payload[ $key ];
+			}
 		}
 
-		$buffer = 'JuanmaJwtAuthPro\\Vendor\\lbuchs\\WebAuthn\\Binary\\ByteBuffer';
-		if ( class_exists( $buffer ) ) {
-			$buffer::$useBase64UrlEncoding = true;
+		$id = '';
+		if ( isset( $payload['id'] ) && is_string( $payload['id'] ) ) {
+			$id = $payload['id'];
+		} elseif ( isset( $payload['rawId'] ) && is_string( $payload['rawId'] ) ) {
+			$id = $payload['rawId'];
+		}
+		$raw_id = $id;
+		if ( isset( $payload['rawId'] ) && is_string( $payload['rawId'] ) && '' !== $payload['rawId'] ) {
+			$raw_id = $payload['rawId'];
 		}
 
+		return array(
+			'id'       => $id,
+			'rawId'    => $raw_id,
+			'type'     => 'public-key',
+			'response' => $response,
+		);
+	}
+
+	/**
+	 * Load a browser credential with the non-serializer loader.
+	 *
+	 * @param array<string, mixed> $payload Payload.
+	 * @return \JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredential
+	 */
+	private function load_credential( array $payload ) {
+		$manager = AttestationStatementSupportManager::create();
+		$loader  = PublicKeyCredentialLoader::create( AttestationObjectLoader::create( $manager ) );
+		return $loader->loadArray( $this->credential_json( $payload ) );
+	}
+
+	/**
+	 * Creation options matching the challenge and user handle already issued.
+	 *
+	 * @param string $challenge_raw Challenge bytes.
+	 * @param string $user_handle   Raw user handle.
+	 * @return PublicKeyCredentialCreationOptions
+	 */
+	private function creation_options_object( string $challenge_raw, string $user_handle ) {
+		$exclude = array();
+		return PublicKeyCredentialCreationOptions::create(
+			PublicKeyCredentialRpEntity::create( JuanMa_JWT_Passkey_Config::rp_name(), JuanMa_JWT_Passkey_Config::rp_id() ),
+			PublicKeyCredentialUserEntity::create( 'user', $user_handle, 'user' ),
+			$challenge_raw,
+			array(
+				PublicKeyCredentialParameters::createPk( -7 ),
+				PublicKeyCredentialParameters::createPk( -257 ),
+			),
+			AuthenticatorSelectionCriteria::create(
+				null,
+				AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_REQUIRED,
+				AuthenticatorSelectionCriteria::RESIDENT_KEY_REQUIREMENT_REQUIRED,
+				true
+			),
+			PublicKeyCredentialCreationOptions::ATTESTATION_CONVEYANCE_PREFERENCE_NONE,
+			$exclude,
+			$this->timeout_ms()
+		);
+	}
+
+	/**
+	 * Challenge lifetime in milliseconds.
+	 *
+	 * @return int
+	 */
+	private function timeout_ms(): int {
+		return JuanMa_JWT_Passkey_Config::challenge_ttl() * 1000;
+	}
+
+	/**
+	 * Run a library check, ignoring the undefined rpId warning on creation options.
+	 *
+	 * @param callable $callback Library call.
+	 * @return mixed
+	 */
+	private function without_rpid_notice( callable $callback ) {
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- web-auth/webauthn-lib 4.9 warns when creation options have no rpId property, then uses rp->id.
+		set_error_handler(
+			static function ( $severity, $message ) {
+				unset( $severity );
+				if ( is_string( $message ) && false !== strpos( $message, 'Undefined property' ) && false !== strpos( $message, 'rpId' ) ) {
+					return true;
+				}
+				return false;
+			},
+			E_WARNING | E_DEPRECATED
+		);
 		try {
-			$class = self::LIBRARY;
-			return new $class( $rp_name, $rp_id, self::$formats, true );
-		} catch ( \Throwable $exception ) {
-			return $this->library_error( $exception, 'passkey_not_configured' );
+			return $callback();
+		} finally {
+			restore_error_handler();
 		}
 	}
 
@@ -398,18 +572,23 @@ class JuanMa_JWT_Passkey_Ceremony {
 	}
 
 	/**
-	 * JSON-encode a library value into an array.
+	 * Map a library failure to a public error code.
 	 *
-	 * @param object $value Library value.
-	 * @return array<string, mixed>|null
+	 * @param \Throwable $exception Library exception.
+	 * @return string
 	 */
-	private function to_array( $value ) {
-		$json = wp_json_encode( $value );
-		if ( ! is_string( $json ) ) {
-			return null;
+	private function failure_code( \Throwable $exception ): string {
+		if ( $exception instanceof CounterException ) {
+			return 'invalid_credentials';
 		}
-		$decoded = json_decode( $json, true );
-		return is_array( $decoded ) ? $decoded : null;
+		$message = $exception->getMessage();
+		if ( false !== stripos( $message, 'counter' ) || false !== stripos( $message, 'user handle' ) ) {
+			return 'invalid_credentials';
+		}
+		if ( false !== stripos( $message, 'origin' ) || false !== stripos( $message, 'rpid' ) || false !== stripos( $message, 'https' ) ) {
+			return 'passkey_origin';
+		}
+		return 'passkey_rejected';
 	}
 
 	/**

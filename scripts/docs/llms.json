@@ -1,6 +1,6 @@
 {
   "title": "JuanMa JWT Auth Pro",
-  "summary": "Free WordPress plugin (GPL-2.0-or-later) that adds JWT authentication to the WordPress REST API: short-lived HS256 access tokens, a refresh token in an HTTP-only cookie, refresh-token rotation and session revocation. For decoupled front ends — SPAs, mobile apps, headless sites — that call the REST API without WordPress session cookies. Requires WordPress 6.2+ and PHP 7.4+. All routes live under /wp-json/jwt/v1.",
+  "summary": "Free WordPress plugin (GPL-2.0-or-later) that adds JWT authentication to the WordPress REST API: short-lived HS256 access tokens, a refresh token in an HTTP-only cookie, refresh-token rotation and session revocation. For decoupled front ends — SPAs, mobile apps, headless sites — that call the REST API without WordPress session cookies. Requires WordPress 6.2+ and PHP 8.1+. All routes live under /wp-json/jwt/v1.",
   "notes": [
     "Install from WordPress.org: https://wordpress.org/plugins/juanma-jwt-auth-pro/",
     "Source: https://github.com/juanma-wp/juanma-jwt-auth-pro"

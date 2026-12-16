@@ -4,7 +4,7 @@ Tags: jwt, authentication, rest-api, security, tokens
 Requires at least: 6.2
 Tested up to: 7.2
 Stable tag: 1.4.2
-Requires PHP: 7.4
+Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -176,6 +176,9 @@ Changing a password revokes all of that user's sessions, including their access 
 * IP and User Agent metadata for enhanced security
 
 == Upgrade Notice ==
+
+= Unreleased =
+Requires PHP 8.1. PHP 7.4 and 8.0 will not load this plugin. Passkey public keys are stored as COSE key bytes from web-auth/webauthn-lib 4.9. Credentials created by the earlier unreleased passkey code are not migrated.
 
 = 1.4.0 =
 Revoking all sessions or changing a password also invalidates previously issued access tokens by default. Affected clients must sign in again.

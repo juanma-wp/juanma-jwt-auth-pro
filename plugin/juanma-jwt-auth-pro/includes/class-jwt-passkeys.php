@@ -368,7 +368,7 @@ class JuanMa_JWT_Passkeys {
 			return wp_auth_jwt_error_response( 'passkey_challenge', 'The passkey challenge is invalid or has expired', 400 );
 		}
 
-		$verified = $this->ceremony->verify_registration( $client_data, $attestation, $this->challenge_bytes( $challenge['challenge'] ) );
+		$verified = $this->ceremony->verify_registration( $payload, $this->challenge_bytes( $challenge['challenge'] ), $this->user_handle( $user_id ) );
 		if ( is_wp_error( $verified ) ) {
 			return $verified;
 		}
@@ -510,12 +510,13 @@ class JuanMa_JWT_Passkeys {
 		}
 
 		$verified = $this->ceremony->verify_assertion(
-			$client_data,
-			$auth_data,
-			$signature,
+			$payload,
 			(string) $row['public_key'],
+			(string) $row['credential_id'],
+			$this->stored_user_handle( (int) $row['user_id'] ) ?? '',
 			$this->challenge_bytes( $challenge['challenge'] ),
-			(int) $row['sign_count']
+			(int) $row['sign_count'],
+			isset( $row['aaguid'] ) && is_string( $row['aaguid'] ) ? $row['aaguid'] : ''
 		);
 		if ( is_wp_error( $verified ) ) {
 			return $verified;

@@ -352,7 +352,11 @@ class PasskeyTest extends TestCase {
 	 * The prefixed WebAuthn library is the one the ceremony loads.
 	 */
 	public function testPrefixedWebAuthnLibraryIsLoadable(): void {
-		$this->assertTrue( class_exists( 'JuanmaJwtAuthPro\Vendor\lbuchs\WebAuthn\WebAuthn' ) );
+		$this->assertTrue( class_exists( 'JuanmaJwtAuthPro\Vendor\Webauthn\AuthenticatorAttestationResponseValidator' ) );
+		$this->assertTrue( class_exists( 'JuanmaJwtAuthPro\Vendor\Symfony\Component\Uid\Uuid' ) );
+		$this->assertFalse( class_exists( 'Webauthn\AuthenticatorAttestationResponseValidator' ) );
+		$this->assertFalse( class_exists( 'Symfony\Component\Uid\Uuid' ) );
+		$this->assertFalse( class_exists( 'lbuchs\WebAuthn\WebAuthn' ) );
 	}
 
 	/**

@@ -2,7 +2,7 @@
 
 ## Setup
 
-Requirements: PHP 7.4+ (CI also runs 8.4 and 8.5), Composer, Node.js 16+ and npm 8+. Docker is required for wp-env.
+Requirements: PHP 8.1+ (CI runs 8.1 through 8.5), Composer, Node.js 16+ and npm 8+. Docker is required for wp-env.
 
 ```bash
 npm install

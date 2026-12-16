@@ -1,6 +1,6 @@
 # Passkeys
 
-A WordPress user can register one or more passkeys and later sign in with a passkey instead of a password. A successful authentication returns the same access token and refresh cookie as `POST /jwt/v1/token`.
+A WordPress user can register one or more passkeys and later sign in with a passkey instead of a password. A successful authentication returns the same access token and refresh cookie as `POST /jwt/v1/token`. The plugin requires PHP 8.1. Ceremonies use `web-auth/webauthn-lib` 4.9, Strauss-prefixed as `JuanmaJwtAuthPro\Vendor`, so the `Webauthn` and `Symfony` classes do not collide with another plugin that ships the same packages. The stored public key is the COSE key from that library. This branch has not shipped passkey rows, so there is no migration from the earlier unreleased PEM format.
 
 Passkeys are off until an administrator turns them on under **Settings → JuanMa JWT Auth Pro**. The ceremonies are `https://` only, except `http://localhost`.
 
@@ -160,6 +160,6 @@ On the user's profile, and on the user-edit screen for an account with `edit_use
 - `clientDataJSON.type` is `webauthn.create` or `webauthn.get`. `crossOrigin: true` is rejected.
 - The origin is compared to the allowlist before the WebAuthn library runs. The library also checks the RP ID hash.
 - User presence and user verification are required. Registration asks for a discoverable credential (`residentKey: required`) so usernameless login works.
-- Attestation is requested as `none`. `packed`, `apple`, `android-key`, `tpm`, and `fido-u2f` are still accepted and their signatures are checked locally. `android-safetynet` is not accepted, and the FIDO metadata service is never called.
+- Attestation is `none` only. Other attestation formats are rejected. The FIDO metadata service is never called.
 - The signature counter must increase when either the stored counter or the new counter is non-zero. A counter that does not increase is an authentication failure (`invalid_credentials`). Counters that stay at 0, which synced passkeys report, are accepted.
 - When the assertion includes `userHandle`, it must match the random handle stored for that user. The handle is not the WordPress user id.

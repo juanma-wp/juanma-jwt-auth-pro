@@ -9,7 +9,7 @@
  * Plugin URI: https://jwt-auth-pro.juanma.codes/
  * Text Domain: juanma-jwt-auth-pro
  * Requires at least: 6.2
- * Requires PHP: 7.4
+ * Requires PHP: 8.1
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  *
@@ -400,6 +400,18 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 		echo 'or define <code>JMJAP_SECRET</code> in your wp-config.php file.';
 		echo '</p></div>';
 	}
+}
+
+if ( version_compare( PHP_VERSION, '8.1', '<' ) ) {
+	add_action(
+		'admin_notices',
+		static function () {
+			echo '<div class="notice notice-error"><p>';
+			echo esc_html__( 'JuanMa JWT Auth Pro requires PHP 8.1 or newer.', 'juanma-jwt-auth-pro' );
+			echo '</p></div>';
+		}
+	);
+	return;
 }
 
 new JuanMa_JWT_Auth_Pro_Plugin();

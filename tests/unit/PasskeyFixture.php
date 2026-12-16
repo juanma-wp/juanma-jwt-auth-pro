@@ -171,9 +171,11 @@ class JMJAP_Passkey_Client {
 		}
 		$client      = $this->client_data( 'webauthn.get', $challenge_b64 );
 		$this->origin = $previous;
-		$auth        = $this->authenticator_data( false, $sign_count );
-		$signature   = '';
-		openssl_sign( $auth . hash( 'sha256', $client, true ), $signature, $this->private, OPENSSL_ALGO_SHA256 );
+		$auth = $this->authenticator_data( false, $sign_count );
+		$der  = '';
+		openssl_sign( $auth . hash( 'sha256', $client, true ), $der, $this->private, OPENSSL_ALGO_SHA256 );
+		// web-auth/cose-lib expects the COSE signature (raw R||S), not OpenSSL's DER encoding.
+		$signature = \JuanmaJwtAuthPro\Vendor\Cose\Algorithm\Signature\ECDSA\ECSignature::fromAsn1( $der, 64 );
 
 		$response = array(
 			'clientDataJSON'    => JuanMa_JWT_Passkey_Codec::base64url_encode( $client ),
