@@ -12,8 +12,8 @@ All routes are under `/wp-json/jwt/v1`. Responses use the plugin envelope (`succ
 |--------|-------|------|---------|
 | `POST` | `/passkeys/register/options` | Logged in | `PublicKeyCredentialCreationOptions` |
 | `POST` | `/passkeys/register/verify` | Logged in | Store the new passkey |
-| `POST` | `/passkeys/authenticate/options` | Public | `PublicKeyCredentialRequestOptions` |
-| `POST` | `/passkeys/authenticate/verify` | Public | Same body as `POST /token` on success |
+| `POST` | `/passkeys/login/options` | Public | `PublicKeyCredentialRequestOptions` |
+| `POST` | `/passkeys/login/verify` | Public | Same body as `POST /token` on success |
 | `GET` | `/passkeys` | Logged in | List the current user's passkeys |
 | `PATCH` or `POST` | `/passkeys/<id>` | Logged in | Rename. Body: `{ "name": "Phone" }` |
 | `DELETE` | `/passkeys/<id>` | Logged in | Revoke |
@@ -99,7 +99,7 @@ async function registerPasskey(accessToken, name) {
 }
 
 async function loginWithPasskey(username) {
-  const optionsResponse = await fetch('/wp-json/jwt/v1/passkeys/authenticate/options', {
+  const optionsResponse = await fetch('/wp-json/jwt/v1/passkeys/login/options', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -111,7 +111,7 @@ async function loginWithPasskey(username) {
   }
 
   const credential = await navigator.credentials.get(prepareRequest(optionsJson.data));
-  const verifyResponse = await fetch('/wp-json/jwt/v1/passkeys/authenticate/verify', {
+  const verifyResponse = await fetch('/wp-json/jwt/v1/passkeys/login/verify', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -137,6 +137,8 @@ async function loginWithPasskey(username) {
 ```
 
 `loginWithPasskey()` with no argument is usernameless. `loginWithPasskey('ada')` is username-first. `data.access_token` is the Bearer token. `credentials: 'include'` stores the refresh cookie, the same cookie `POST /token` sets. Refresh and logout are unchanged.
+
+The relying party ID is the site hostname by default. A passkey is bound to that RP ID and to the page origin. The GitHub Pages demo cannot use passkeys against a site such as `harbor.wp.local`, because the browser's origin is not that host. Try passkeys on `http://localhost` (Vite together with wp-env) or on a frontend that shares the site's registrable domain. A hosted demo is out of scope here.
 
 ## Relying party
 

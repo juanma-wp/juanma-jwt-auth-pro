@@ -73,14 +73,15 @@ interface JuanMa_JWT_Passkey_Credential_Repository {
 	public function delete( int $id, int $user_id ): bool;
 
 	/**
-	 * Store a new sign count and last-used time.
+	 * Advance the sign count only when it still has the expected value.
 	 *
 	 * @param int $id           Row id.
-	 * @param int $sign_count   New counter.
+	 * @param int $expected     Counter the assertion was checked against.
+	 * @param int $next         Counter to store.
 	 * @param int $last_used_at Unix time.
 	 * @return bool
 	 */
-	public function update_usage( int $id, int $sign_count, int $last_used_at ): bool;
+	public function compare_and_set_usage( int $id, int $expected, int $next, int $last_used_at ): bool;
 }
 
 /**
@@ -118,17 +119,25 @@ interface JuanMa_JWT_Passkey_Challenge_Repository {
  */
 class JuanMa_JWT_Passkey_Schema {
 
-	const VERSION = '1';
+	const VERSION = '2';
 	const OPTION  = 'jmjap_passkeys_schema';
+
+	/**
+	 * Whether the passkey tables are behind the plugin.
+	 *
+	 * @return bool
+	 */
+	public static function needs_install(): bool {
+		return self::VERSION !== (string) get_option( self::OPTION, '' );
+	}
 
 	/**
 	 * Create tables when this version has not been installed.
 	 */
 	public static function maybe_install(): void {
-		if ( self::VERSION === (string) get_option( self::OPTION, '' ) ) {
-			return;
+		if ( self::needs_install() ) {
+			self::install();
 		}
-		self::install();
 	}
 
 	/**
@@ -152,6 +161,7 @@ class JuanMa_JWT_Passkey_Schema {
 			transports varchar(191) NOT NULL DEFAULT '',
 			name varchar(100) NOT NULL DEFAULT '',
 			aaguid char(36) NOT NULL DEFAULT '',
+			status varchar(20) NOT NULL DEFAULT 'active',
 			created_at bigint(20) unsigned NOT NULL,
 			last_used_at bigint(20) unsigned NULL,
 			PRIMARY KEY  (id),
@@ -173,6 +183,15 @@ class JuanMa_JWT_Passkey_Schema {
 
 		dbDelta( $credentials_sql );
 		dbDelta( $challenges_sql );
+
+		$limits     = self::safe_table( $wpdb->prefix . 'jmjap_passkey_limits' );
+		$limits_sql = "CREATE TABLE {$limits} (
+			bucket varchar(191) NOT NULL,
+			hits int(10) unsigned NOT NULL DEFAULT 0,
+			window_start bigint(20) unsigned NOT NULL,
+			PRIMARY KEY  (bucket)
+		) {$charset};";
+		dbDelta( $limits_sql );
 		update_option( self::OPTION, self::VERSION );
 	}
 
@@ -240,9 +259,10 @@ class JuanMa_JWT_Passkey_Credential_Store implements JuanMa_JWT_Passkey_Credenti
 				'transports'         => (string) $row['transports'],
 				'name'               => (string) $row['name'],
 				'aaguid'             => (string) $row['aaguid'],
+				'status'             => 'active',
 				'created_at'         => (int) $row['created_at'],
 			),
-			array( '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d' )
+			array( '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d' )
 		);
 
 		if ( false === $inserted ) {
@@ -283,7 +303,7 @@ class JuanMa_JWT_Passkey_Credential_Store implements JuanMa_JWT_Passkey_Credenti
 
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT id, user_id, credential_id, public_key, sign_count, transports, name, aaguid, created_at, last_used_at FROM `{$table}` WHERE user_id = %d ORDER BY id DESC",
+				"SELECT id, user_id, credential_id, public_key, sign_count, transports, name, aaguid, status, created_at, last_used_at FROM `{$table}` WHERE user_id = %d AND status = 'active' ORDER BY id DESC",
 				$user_id
 			),
 			ARRAY_A
@@ -308,7 +328,7 @@ class JuanMa_JWT_Passkey_Credential_Store implements JuanMa_JWT_Passkey_Credenti
 
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT id, user_id, credential_id, public_key, sign_count, transports, name, aaguid, created_at, last_used_at FROM `{$table}` WHERE id = %d",
+				"SELECT id, user_id, credential_id, public_key, sign_count, transports, name, aaguid, status, created_at, last_used_at FROM `{$table}` WHERE id = %d",
 				$id
 			),
 			ARRAY_A
@@ -362,27 +382,31 @@ class JuanMa_JWT_Passkey_Credential_Store implements JuanMa_JWT_Passkey_Credenti
 			return false;
 		}
 
-		$deleted = $wpdb->delete(
+		$updated = $wpdb->update(
 			$table,
+			array( 'status' => 'revoked' ),
 			array(
 				'id'      => $id,
 				'user_id' => $user_id,
+				'status'  => 'active',
 			),
-			array( '%d', '%d' )
+			array( '%s' ),
+			array( '%d', '%d', '%s' )
 		);
 
-		return false !== $deleted && $deleted > 0;
+		return false !== $updated && $updated > 0;
 	}
 
 	/**
-	 * Store a new sign count and last-used time.
+	 * Advance the sign count only when it still has the expected value.
 	 *
 	 * @param int $id           Row id.
-	 * @param int $sign_count   New counter.
+	 * @param int $expected     Counter the assertion was checked against.
+	 * @param int $next         Counter to store.
 	 * @param int $last_used_at Unix time.
 	 * @return bool
 	 */
-	public function update_usage( int $id, int $sign_count, int $last_used_at ): bool {
+	public function compare_and_set_usage( int $id, int $expected, int $next, int $last_used_at ): bool {
 		global $wpdb;
 
 		$table = JuanMa_JWT_Passkey_Schema::safe_table( JuanMa_JWT_Passkey_Schema::credentials_table() );
@@ -390,18 +414,17 @@ class JuanMa_JWT_Passkey_Credential_Store implements JuanMa_JWT_Passkey_Credenti
 			return false;
 		}
 
-		$updated = $wpdb->update(
-			$table,
-			array(
-				'sign_count'   => $sign_count,
-				'last_used_at' => $last_used_at,
-			),
-			array( 'id' => $id ),
-			array( '%d', '%d' ),
-			array( '%d' )
+		$updated = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE `{$table}` SET sign_count = %d, last_used_at = %d WHERE id = %d AND sign_count = %d AND status = 'active'",
+				$next,
+				$last_used_at,
+				$id,
+				$expected
+			)
 		);
 
-		return false !== $updated;
+		return 1 === (int) $updated;
 	}
 
 	/**
@@ -420,7 +443,7 @@ class JuanMa_JWT_Passkey_Credential_Store implements JuanMa_JWT_Passkey_Credenti
 
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT id, user_id, credential_id, public_key, sign_count, transports, name, aaguid, created_at, last_used_at FROM `{$table}` WHERE credential_id_hash = %s",
+				"SELECT id, user_id, credential_id, public_key, sign_count, transports, name, aaguid, status, created_at, last_used_at FROM `{$table}` WHERE credential_id_hash = %s",
 				$hash
 			),
 			ARRAY_A

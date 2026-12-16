@@ -49,18 +49,27 @@ class JuanMa_JWT_Passkeys {
 	private $ceremony;
 
 	/**
+	 * Attempt limiter.
+	 *
+	 * @var JuanMa_JWT_Passkey_Rate_Limiter
+	 */
+	private $limiter;
+
+	/**
 	 * Wire the token issuer and passkey stores.
 	 *
 	 * @param JuanMa_JWT_Auth_Pro                      $auth         Token issuer.
 	 * @param JuanMa_JWT_Passkey_Credential_Repository $credentials  Credential store.
 	 * @param JuanMa_JWT_Passkey_Challenge_Repository  $challenges   Challenge store.
 	 * @param JuanMa_JWT_Passkey_Ceremony|null         $ceremony     Ceremony helper.
+	 * @param JuanMa_JWT_Passkey_Rate_Limiter|null     $limiter      Attempt limiter.
 	 */
-	public function __construct( JuanMa_JWT_Auth_Pro $auth, JuanMa_JWT_Passkey_Credential_Repository $credentials, JuanMa_JWT_Passkey_Challenge_Repository $challenges, ?JuanMa_JWT_Passkey_Ceremony $ceremony = null ) {
+	public function __construct( JuanMa_JWT_Auth_Pro $auth, JuanMa_JWT_Passkey_Credential_Repository $credentials, JuanMa_JWT_Passkey_Challenge_Repository $challenges, ?JuanMa_JWT_Passkey_Ceremony $ceremony = null, ?JuanMa_JWT_Passkey_Rate_Limiter $limiter = null ) {
 		$this->auth        = $auth;
 		$this->credentials = $credentials;
 		$this->challenges  = $challenges;
 		$this->ceremony    = $ceremony ? $ceremony : new JuanMa_JWT_Passkey_Ceremony();
+		$this->limiter     = $limiter ? $limiter : new JuanMa_JWT_Passkey_Sql_Rate_Limiter();
 	}
 
 	/**
@@ -100,7 +109,7 @@ class JuanMa_JWT_Passkeys {
 
 		register_rest_route(
 			self::REST_NAMESPACE,
-			'/passkeys/authenticate/options',
+			'/passkeys/login/options',
 			array(
 				'methods'             => array( 'POST', 'OPTIONS' ),
 				'callback'            => array( $this, 'rest_authenticate_options' ),
@@ -110,7 +119,7 @@ class JuanMa_JWT_Passkeys {
 
 		register_rest_route(
 			self::REST_NAMESPACE,
-			'/passkeys/authenticate/verify',
+			'/passkeys/login/verify',
 			array(
 				'methods'             => array( 'POST', 'OPTIONS' ),
 				'callback'            => array( $this, 'rest_authenticate_verify' ),
@@ -274,7 +283,7 @@ class JuanMa_JWT_Passkeys {
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function begin_registration( int $user_id ) {
-		$blocked = JuanMa_JWT_Passkey_Config::configuration_error();
+		$blocked = $this->guard_ceremony( 'register' );
 		if ( is_wp_error( $blocked ) ) {
 			return $blocked;
 		}
@@ -337,7 +346,7 @@ class JuanMa_JWT_Passkeys {
 	 */
 	public function finish_registration( int $user_id, array $payload ) {
 		$payload = $this->normalize_payload( $payload );
-		$blocked = JuanMa_JWT_Passkey_Config::configuration_error();
+		$blocked = $this->guard_ceremony( 'register' );
 		if ( is_wp_error( $blocked ) ) {
 			return $blocked;
 		}
@@ -415,7 +424,7 @@ class JuanMa_JWT_Passkeys {
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function begin_authentication( string $username ) {
-		$blocked = JuanMa_JWT_Passkey_Config::configuration_error();
+		$blocked = $this->guard_ceremony( 'login' );
 		if ( is_wp_error( $blocked ) ) {
 			return $blocked;
 		}
@@ -460,7 +469,7 @@ class JuanMa_JWT_Passkeys {
 	 */
 	public function finish_authentication( array $payload ) {
 		$payload = $this->normalize_payload( $payload );
-		$blocked = JuanMa_JWT_Passkey_Config::configuration_error();
+		$blocked = $this->guard_ceremony( 'login' );
 		if ( is_wp_error( $blocked ) ) {
 			return $blocked;
 		}
@@ -483,7 +492,7 @@ class JuanMa_JWT_Passkeys {
 		}
 
 		$row = $this->credentials->find_by_credential_id( $credential_b64 );
-		if ( ! is_array( $row ) ) {
+		if ( ! is_array( $row ) || ! $this->credential_is_active( $row ) ) {
 			return wp_auth_jwt_error_response( 'invalid_credentials', 'Invalid credentials', 403 );
 		}
 
@@ -512,18 +521,27 @@ class JuanMa_JWT_Passkeys {
 			return $verified;
 		}
 
-		$sign_count = (int) $row['sign_count'];
+		$expected   = (int) $row['sign_count'];
+		$sign_count = $expected;
 		if ( (int) $verified['sign_count'] > $sign_count ) {
 			$sign_count = (int) $verified['sign_count'];
 		}
-		$this->credentials->update_usage( (int) $row['id'], $sign_count, time() );
+		if ( ! $this->credentials->compare_and_set_usage( (int) $row['id'], $expected, $sign_count, time() ) ) {
+			return wp_auth_jwt_error_response( 'invalid_credentials', 'Invalid credentials', 403 );
+		}
 
 		$user = get_user_by( 'id', (int) $row['user_id'] );
 		if ( ! is_object( $user ) ) {
 			return wp_auth_jwt_error_response( 'invalid_credentials', 'Invalid credentials', 403 );
 		}
 
-		return $this->auth->issue_session_for_user( $user );
+		return $this->auth->issue_session_for_user(
+			$user,
+			array(
+				'auth_method' => 'passkey',
+				'passkey_id'  => (int) $row['id'],
+			)
+		);
 	}
 
 	/**
@@ -673,6 +691,39 @@ class JuanMa_JWT_Passkeys {
 		}
 
 		echo '</tbody></table>';
+	}
+
+	/**
+	 * Refuse a ceremony when passkeys are off, misconfigured, or rate limited.
+	 *
+	 * @param string $action register or login.
+	 * @return true|WP_Error
+	 */
+	private function guard_ceremony( string $action ) {
+		$blocked = JuanMa_JWT_Passkey_Config::configuration_error();
+		if ( is_wp_error( $blocked ) ) {
+			return $blocked;
+		}
+		if ( ! $this->limiter->allow( $action . '|' . wp_auth_jwt_get_ip_address() ) ) {
+			return wp_auth_jwt_error_response( 'passkey_rate_limited', 'Too many passkey attempts. Try again later.', 429 );
+		}
+		return true;
+	}
+
+	/**
+	 * Whether the stored credential may still sign in.
+	 *
+	 * Revoked and suspended rows stay in the table so the same credential id
+	 * cannot be treated as a new registration, and authentication rejects them.
+	 *
+	 * @param array<string, mixed> $row Stored credential.
+	 * @return bool
+	 */
+	private function credential_is_active( array $row ): bool {
+		if ( ! isset( $row['status'] ) || '' === $row['status'] ) {
+			return true;
+		}
+		return 'active' === (string) $row['status'];
 	}
 
 	/**

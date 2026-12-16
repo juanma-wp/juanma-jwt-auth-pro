@@ -107,8 +107,9 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 	public function init(): void {
 		$this->load_dependencies();
 		$this->setup_constants();
-		if ( class_exists( 'JuanMa_JWT_Passkey_Schema' ) ) {
-			JuanMa_JWT_Passkey_Schema::maybe_install();
+		if ( class_exists( 'JuanMa_JWT_Passkey_Schema' ) && JuanMa_JWT_Passkey_Schema::needs_install() ) {
+			$this->create_refresh_tokens_table();
+			JuanMa_JWT_Passkey_Schema::install();
 		}
 		$this->init_components();
 		$this->init_hooks();
@@ -135,6 +136,7 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-codec.php';
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-config.php';
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-repository.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-rate-limit.php';
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-ceremony.php';
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkeys.php';
 	}
@@ -347,6 +349,8 @@ class JuanMa_JWT_Auth_Pro_Plugin {
             created_at bigint(20) DEFAULT NULL,
             is_revoked tinyint(1) DEFAULT 0,
             token_type varchar(50) DEFAULT 'jwt',
+            auth_method varchar(20) DEFAULT NULL,
+            passkey_id bigint(20) unsigned DEFAULT NULL,
             PRIMARY KEY (id),
             KEY user_id (user_id),
             KEY token_hash (token_hash),

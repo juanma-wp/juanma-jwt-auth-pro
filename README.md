@@ -73,8 +73,8 @@ The browser calls `jwt/v1` over HTTPS. On the WordPress server, the plugin uses 
 | `POST` | `/wp-json/jwt/v1/logout` | Revoke the refresh token and clear the cookie |
 | `POST` | `/wp-json/jwt/v1/passkeys/register/options` | Start passkey registration for the authenticated user |
 | `POST` | `/wp-json/jwt/v1/passkeys/register/verify` | Store a passkey for the authenticated user |
-| `POST` | `/wp-json/jwt/v1/passkeys/authenticate/options` | Start a passkey login. Omit `username` for usernameless login |
-| `POST` | `/wp-json/jwt/v1/passkeys/authenticate/verify` | Finish a passkey login. Same token response and refresh cookie as `/token` |
+| `POST` | `/wp-json/jwt/v1/passkeys/login/options` | Start a passkey login. Omit `username` for usernameless login |
+| `POST` | `/wp-json/jwt/v1/passkeys/login/verify` | Finish a passkey login. Same token response and refresh cookie as `/token` |
 | `GET` | `/wp-json/jwt/v1/passkeys` | List the current user's passkeys |
 | `PATCH` | `/wp-json/jwt/v1/passkeys/<id>` | Rename a passkey. `POST` is an alias |
 | `DELETE` | `/wp-json/jwt/v1/passkeys/<id>` | Revoke a passkey |

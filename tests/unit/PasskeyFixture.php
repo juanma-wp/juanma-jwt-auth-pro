@@ -248,9 +248,12 @@ class JMJAP_Memory_Credentials implements JuanMa_JWT_Passkey_Credential_Reposito
 	 */
 	public function insert( array $row ): int {
 		$id             = $this->next++;
-		$row['id']      = $id;
+		$row['id']           = $id;
 		$row['last_used_at'] = null;
-		$this->rows[ $id ]   = $row;
+		if ( ! isset( $row['status'] ) || '' === $row['status'] ) {
+			$row['status'] = 'active';
+		}
+		$this->rows[ $id ] = $row;
 		return $id;
 	}
 
@@ -279,7 +282,8 @@ class JMJAP_Memory_Credentials implements JuanMa_JWT_Passkey_Credential_Reposito
 	public function list_for_user( int $user_id ): array {
 		$found = array();
 		foreach ( $this->rows as $row ) {
-			if ( (int) $row['user_id'] === $user_id ) {
+			$status = isset( $row['status'] ) ? (string) $row['status'] : 'active';
+			if ( (int) $row['user_id'] === $user_id && 'active' === $status ) {
 				$found[] = $row;
 			}
 		}
@@ -317,21 +321,27 @@ class JMJAP_Memory_Credentials implements JuanMa_JWT_Passkey_Credential_Reposito
 		if ( ! isset( $this->rows[ $id ] ) || (int) $this->rows[ $id ]['user_id'] !== $user_id ) {
 			return false;
 		}
-		unset( $this->rows[ $id ] );
+		if ( isset( $this->rows[ $id ]['status'] ) && 'active' !== $this->rows[ $id ]['status'] ) {
+			return false;
+		}
+		$this->rows[ $id ]['status'] = 'revoked';
 		return true;
 	}
 
 	/**
+	 * Advance the counter only when it still matches the checked value.
+	 *
 	 * @param int $id           Row id.
-	 * @param int $sign_count   Counter.
+	 * @param int $expected     Expected counter.
+	 * @param int $next         Next counter.
 	 * @param int $last_used_at Time.
 	 * @return bool
 	 */
-	public function update_usage( int $id, int $sign_count, int $last_used_at ): bool {
-		if ( ! isset( $this->rows[ $id ] ) ) {
+	public function compare_and_set_usage( int $id, int $expected, int $next, int $last_used_at ): bool {
+		if ( ! isset( $this->rows[ $id ] ) || (int) $this->rows[ $id ]['sign_count'] !== $expected ) {
 			return false;
 		}
-		$this->rows[ $id ]['sign_count']   = $sign_count;
+		$this->rows[ $id ]['sign_count']   = $next;
 		$this->rows[ $id ]['last_used_at'] = $last_used_at;
 		return true;
 	}
@@ -405,5 +415,56 @@ class JMJAP_Memory_Challenges implements JuanMa_JWT_Passkey_Challenge_Repository
 		foreach ( $this->rows as $index => $row ) {
 			$this->rows[ $index ]['expires_at'] = time() - 30;
 		}
+	}
+}
+
+/**
+ * In-memory attempt counter with the same window rules as the SQL limiter.
+ */
+class JMJAP_Memory_Rate_Limiter implements JuanMa_JWT_Passkey_Rate_Limiter {
+
+	/**
+	 * @var int
+	 */
+	private $limit;
+
+	/**
+	 * @var int
+	 */
+	private $window;
+
+	/**
+	 * @var array<string, array{hits:int,window_start:int}>
+	 */
+	private $rows = array();
+
+	/**
+	 * @param int $limit  Maximum hits per window.
+	 * @param int $window Window length in seconds.
+	 */
+	public function __construct( $limit, $window ) {
+		$this->limit  = (int) $limit;
+		$this->window = (int) $window;
+	}
+
+	/**
+	 * @param string $bucket Bucket.
+	 * @return bool
+	 */
+	public function allow( string $bucket ): bool {
+		$now    = time();
+		$opened = $now - $this->window;
+		if ( ! isset( $this->rows[ $bucket ] ) || $this->rows[ $bucket ]['window_start'] < $opened ) {
+			$this->rows[ $bucket ] = array(
+				'hits'         => 1,
+				'window_start' => $now,
+			);
+			return true;
+		}
+		if ( $this->rows[ $bucket ]['hits'] >= $this->limit ) {
+			return false;
+		}
+		++$this->rows[ $bucket ]['hits'];
+		return true;
 	}
 }

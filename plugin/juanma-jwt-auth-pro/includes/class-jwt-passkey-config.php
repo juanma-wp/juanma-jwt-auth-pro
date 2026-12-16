@@ -183,6 +183,38 @@ class JuanMa_JWT_Passkey_Config {
 	}
 
 	/**
+	 * How many passkey attempts one client may make in the current window.
+	 *
+	 * @return int
+	 */
+	public static function rate_limit(): int {
+		$limit = (int) apply_filters( 'juanma_jwt_auth_pro_passkey_rate_limit', 20 );
+		if ( $limit < 1 ) {
+			return 1;
+		}
+		if ( $limit > 200 ) {
+			return 200;
+		}
+		return $limit;
+	}
+
+	/**
+	 * Rate-limit window in seconds.
+	 *
+	 * @return int
+	 */
+	public static function rate_window(): int {
+		$window = (int) apply_filters( 'juanma_jwt_auth_pro_passkey_rate_window', 300 );
+		if ( $window < 30 ) {
+			return 30;
+		}
+		if ( $window > 3600 ) {
+			return 3600;
+		}
+		return $window;
+	}
+
+	/**
 	 * Maximum credentials stored for one user.
 	 *
 	 * @return int

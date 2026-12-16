@@ -40,6 +40,7 @@ $jmjap_plugin_files = array(
 	'includes/class-jwt-passkey-codec.php',
 	'includes/class-jwt-passkey-config.php',
 	'includes/class-jwt-passkey-repository.php',
+	'includes/class-jwt-passkey-rate-limit.php',
 	'includes/class-jwt-passkey-ceremony.php',
 	'includes/class-jwt-passkeys.php',
 	'includes/class-auth-jwt.php',

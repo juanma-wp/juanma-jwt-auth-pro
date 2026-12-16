@@ -193,14 +193,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /passkeys/authenticate/options:
+  /passkeys/login/options:
     post:
       summary: Begin passkey authentication
       description: |
         Start a WebAuthn authentication ceremony. Omit `username` for a discoverable (usernameless) login. Send a username or email to bind the challenge to that account and, by default, include `allowCredentials`.
 
         Send `data` to `navigator.credentials.get()` after base64url-decoding `publicKey.challenge` and each `allowCredentials[].id`.
-      operationId: passkeyAuthenticateOptions
+      operationId: passkeyLoginOptions
       tags:
         - Passkeys
       requestBody:
@@ -227,14 +227,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /passkeys/authenticate/verify:
+  /passkeys/login/verify:
     post:
       summary: Finish passkey authentication
       description: |
         Verify a WebAuthn assertion. On success the response is the same envelope as `POST /token`, including the refresh-token cookie.
 
         Authentication failures use 403 `invalid_credentials`. A reused, expired, or wrong-ceremony challenge is 400 `passkey_challenge`. An origin that is not allowlisted is 400 `passkey_origin`.
-      operationId: passkeyAuthenticateVerify
+      operationId: passkeyLoginVerify
       tags:
         - Passkeys
       requestBody:

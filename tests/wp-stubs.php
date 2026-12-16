@@ -838,6 +838,17 @@ if ( ! function_exists( 'absint' ) ) {
 	}
 }
 
+if ( ! function_exists( 'sanitize_key' ) ) {
+	/**
+	 * @param string $key Key.
+	 * @return string
+	 */
+	function sanitize_key( $key ) {
+		$key = strtolower( (string) $key );
+		return (string) preg_replace( '/[^a-z0-9_\-]/', '', $key );
+	}
+}
+
 if ( ! function_exists( 'user_can' ) ) {
 	/**
 	 * @param int    $user_id    User ID.
@@ -850,6 +861,22 @@ if ( ! function_exists( 'user_can' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_set_auth_cookie' ) ) {
+	/**
+	 * Record WordPress auth-cookie writes. Passkey login must not call this.
+	 *
+	 * @param int  $user_id User ID.
+	 * @param bool $remember Remember.
+	 * @param mixed $secure Secure.
+	 * @return void
+	 */
+	function wp_set_auth_cookie( $user_id, $remember = false, $secure = '' ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+		if ( ! isset( $GLOBALS['jmjap_auth_cookie_calls'] ) ) {
+			$GLOBALS['jmjap_auth_cookie_calls'] = 0;
+		}
+		++$GLOBALS['jmjap_auth_cookie_calls'];
+	}
+}
 if ( ! class_exists( 'WP_REST_Request' ) ) {
 	/**
 	 * Minimal REST request for unit tests.

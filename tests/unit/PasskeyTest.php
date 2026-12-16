@@ -42,7 +42,13 @@ class PasskeyTest extends TestCase {
 
 		$this->credentials = new JMJAP_Memory_Credentials();
 		$this->challenges  = new JMJAP_Memory_Challenges();
-		$this->passkeys    = new JuanMa_JWT_Passkeys( new JuanMa_JWT_Auth_Pro(), $this->credentials, $this->challenges );
+		$this->passkeys    = new JuanMa_JWT_Passkeys(
+			new JuanMa_JWT_Auth_Pro(),
+			$this->credentials,
+			$this->challenges,
+			null,
+			new JMJAP_Memory_Rate_Limiter( 100, 300 )
+		);
 
 		update_option(
 			'jwt_auth_pro_settings',
@@ -347,6 +353,66 @@ class PasskeyTest extends TestCase {
 	 */
 	public function testPrefixedWebAuthnLibraryIsLoadable(): void {
 		$this->assertTrue( class_exists( 'JuanmaJwtAuthPro\Vendor\lbuchs\WebAuthn\WebAuthn' ) );
+	}
+
+	/**
+	 * Login does not open a WordPress cookie session, and a revoked passkey cannot sign in.
+	 */
+	public function testPasskeyLoginDoesNotSetAWordPressAuthCookieAndRejectsRevokedKeys(): void {
+		$GLOBALS['jmjap_auth_cookie_calls'] = 0;
+		$client                             = new JMJAP_Passkey_Client( 'example.com', 'https://example.com' );
+		$saved                              = $this->register_client( $client, 7 );
+		$this->assertInstanceOf( WP_REST_Response::class, $this->authenticate_count( $client, 1 ) );
+		$this->assertSame( 0, $GLOBALS['jmjap_auth_cookie_calls'] );
+
+		$this->assertTrue( true === $this->passkeys->delete_credential( 7, (int) $saved['id'] ) );
+		$revoked = $this->authenticate_count( $client, 2 );
+		$this->assertInstanceOf( WP_Error::class, $revoked );
+		$this->assertSame( 'invalid_credentials', $revoked->get_error_code() );
+		$this->assertSame( 0, $GLOBALS['jmjap_auth_cookie_calls'] );
+	}
+
+	/**
+	 * Rotation keeps the sign-in method and passkey id from the current row.
+	 */
+	public function testRefreshRotationPreservesPasskeyMetadata(): void {
+		$meta = JuanMa_JWT_Auth_Pro::preserved_session_meta(
+			array(
+				'auth_method' => 'passkey',
+				'passkey_id'  => '15',
+				'user_agent'  => 'ignore-me',
+			)
+		);
+		$this->assertSame(
+			array(
+				'auth_method' => 'passkey',
+				'passkey_id'  => 15,
+			),
+			$meta
+		);
+		$this->assertSame(
+			array( 'auth_method' => 'password' ),
+			JuanMa_JWT_Auth_Pro::preserved_session_meta( array( 'auth_method' => 'password' ) )
+		);
+	}
+
+	/**
+	 * The attempt counter stops the next ceremony after the cap.
+	 */
+	public function testLoginIsRateLimited(): void {
+		$this->passkeys = new JuanMa_JWT_Passkeys(
+			new JuanMa_JWT_Auth_Pro(),
+			$this->credentials,
+			$this->challenges,
+			null,
+			new JMJAP_Memory_Rate_Limiter( 1, 300 )
+		);
+		$first = $this->passkeys->begin_authentication( '' );
+		$this->assertIsArray( $first );
+		$second = $this->passkeys->begin_authentication( '' );
+		$this->assertInstanceOf( WP_Error::class, $second );
+		$this->assertSame( 'passkey_rate_limited', $second->get_error_code() );
+		$this->assertSame( 429, $second->get_error_data()['status'] );
 	}
 
 	/**

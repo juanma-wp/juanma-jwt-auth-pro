@@ -59,7 +59,7 @@ The same steps, with the requests written out for `curl` and `fetch`, are in the
 Passkeys are optional. Turn them on in **Settings → JuanMa JWT Auth Pro**. The relying party ID defaults to the hostname of the site home URL, and the allowed origins default to the home and site URL origins. HTTPS is required, except for `http://localhost`.
 
 * `POST /wp-json/jwt/v1/passkeys/register/options` and `POST /wp-json/jwt/v1/passkeys/register/verify` register a passkey for a user who is already authenticated (Bearer token, or a WordPress cookie plus the REST nonce).
-* `POST /wp-json/jwt/v1/passkeys/authenticate/options` and `POST /wp-json/jwt/v1/passkeys/authenticate/verify` sign the user in. Leave out `username` for a usernameless passkey. On success the response matches `POST /jwt/v1/token`.
+* `POST /wp-json/jwt/v1/passkeys/login/options` and `POST /wp-json/jwt/v1/passkeys/login/verify` sign the user in. Leave out `username` for a usernameless passkey. On success the response matches `POST /jwt/v1/token`.
 * `GET /wp-json/jwt/v1/passkeys`, `PATCH /wp-json/jwt/v1/passkeys/<id>`, and `DELETE /wp-json/jwt/v1/passkeys/<id>` list, rename, and revoke the current user's passkeys. The same actions are on the user profile screen.
 
 `define( 'JMJAP_PASSKEYS', true );` in `wp-config.php` overrides the checkbox. `JMJAP_PASSKEY_RP_ID` and `JMJAP_PASSKEY_ORIGINS` override the relying party ID and the origin list.
