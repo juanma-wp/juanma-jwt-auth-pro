@@ -1,6 +1,6 @@
 # Passkeys
 
-A WordPress user can register one or more passkeys and later sign in with a passkey instead of a password. A successful authentication returns the same access token and refresh cookie as `POST /jwt/v1/token`. The plugin requires PHP 8.1. Ceremonies use `web-auth/webauthn-lib` 4.9, Strauss-prefixed as `JuanmaJwtAuthPro\Vendor`, so the `Webauthn` and `Symfony` classes do not collide with another plugin that ships the same packages. The stored public key is the COSE key from that library. This branch has not shipped passkey rows, so there is no migration from the earlier unreleased PEM format.
+A WordPress user can register one or more passkeys and later sign in with a passkey instead of a password. A successful authentication returns the same access token and refresh cookie as `POST /jwt/v1/token`. The plugin requires PHP 8.2. Ceremonies use `web-auth/webauthn-lib` 5.3, Strauss-prefixed as `JuanmaJwtAuthPro\Vendor`, so the `Webauthn` and `Symfony` classes do not collide with another plugin that ships the same packages. The stored public key is the COSE key from that library. Passkeys have not been released. The COSE bytes stored by the unreleased 4.9 code are the same format, so there is no migration.
 
 Passkeys are off until an administrator turns them on under **Settings → JuanMa JWT Auth Pro**. The ceremonies are `https://` only, except `http://localhost`.
 

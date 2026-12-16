@@ -5,7 +5,7 @@
 This project uses a **dual composer.json setup** to separate development and production dependencies:
 
 - **Root `composer.json`**: Contains only development dependencies (PHPUnit, PHPCS, PHPStan, etc.)
-- **Plugin `composer.json`**: Contains only production dependencies (`wp-rest-auth/auth-toolkit` and `web-auth/webauthn-lib` ^4.9.3). Strauss prefixes every production package as `JuanmaJwtAuthPro\Vendor`, including Symfony, COSE, and CBOR, so another plugin can ship the same libraries unprefixed.
+- **Plugin `composer.json`**: Contains only production dependencies (`wp-rest-auth/auth-toolkit` and `web-auth/webauthn-lib` ^5.3). Strauss prefixes every production package as `JuanmaJwtAuthPro\Vendor`, including Symfony, COSE, and CBOR, so another plugin can ship the same libraries unprefixed.
 
 This separation ensures:
 1. Clean production builds with minimal dependencies

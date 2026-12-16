@@ -2,7 +2,7 @@
 
 ## Setup
 
-Requirements: PHP 8.1+ (CI runs 8.1 through 8.5), Composer, Node.js 16+ and npm 8+. Docker is required for wp-env.
+Requirements: PHP 8.2+ (CI runs 8.2 through 8.5), Composer, Node.js 16+ and npm 8+. Docker is required for wp-env.
 
 ```bash
 npm install
@@ -13,7 +13,7 @@ composer install
 
 ## Running tests
 
-wp-env uses the WordPress 7.1 branch (`WordPress/WordPress#7.1-branch`), PHP 8.1, port **8891** (site) and **8892** (tests). See `.wp-env.json`.
+wp-env uses the WordPress 7.1 branch (`WordPress/WordPress#7.1-branch`), PHP 8.2, port **8891** (site) and **8892** (tests). See `.wp-env.json`.
 
 ```bash
 # WordPress environment

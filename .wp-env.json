@@ -1,7 +1,7 @@
 {
   "$schema": "https://schemas.wp.org/trunk/wp-env.json",
   "core": "WordPress/WordPress#7.1-branch",
-  "phpVersion": "8.1",
+  "phpVersion": "8.2",
   "plugins": [
     "./plugin/juanma-jwt-auth-pro",
     "https://downloads.wordpress.org/plugin/plugin-check.zip"

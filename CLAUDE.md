@@ -8,10 +8,10 @@ JuanMa JWT Auth Pro: a WordPress plugin that adds JWT authentication to the REST
 
 ## Stack and minimum versions
 
-- PHP >= 8.1 (CI unit tests run 8.1 through 8.5). Do not use syntax newer than 8.1 in plugin code.
+- PHP >= 8.2 (CI unit tests run 8.2 through 8.5). Do not use syntax newer than 8.2 in plugin code.
 - WordPress >= 6.2 (`Requires at least: 6.2`); CI also tests 7.1.x and trunk.
 - Shared logic comes from `wp-rest-auth/auth-toolkit`, prefixed with Strauss into `plugin/juanma-jwt-auth-pro/vendor-prefixed/` (namespace `JuanmaJwtAuthPro\Vendor\`). It is built by `composer install` in the plugin directory and is not committed.
-- Local environment: `@wordpress/env` (`.wp-env.json`, PHP 8.1).
+- Local environment: `@wordpress/env` (`.wp-env.json`, PHP 8.2).
 
 ## Layout
 

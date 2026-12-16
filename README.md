@@ -1,6 +1,6 @@
 # JuanMa JWT Auth Pro
 
-<!-- version-badges: requires=6.2 tested=7.2 php=8.1 -->
+<!-- version-badges: requires=6.2 tested=7.2 php=8.2 -->
 [![WordPress](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjuanma-wp%2Fjuanma-jwt-auth-pro%2Fbadges%2Fwordpress-minimum.json)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/integration-tests.yml)
 [![tested up to](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjuanma-wp%2Fjuanma-jwt-auth-pro%2Fbadges%2Fwordpress-tested.json)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/integration-tests.yml)
 [![PHP](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjuanma-wp%2Fjuanma-jwt-auth-pro%2Fbadges%2Fphp.json)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/unit-tests.yml)
@@ -110,7 +110,7 @@ The refresh cookie is `wp_jwt_refresh_token` (HttpOnly). Development HTTP uses `
 ## Requirements
 
 - WordPress 6.2+ (tested up to 7.2)
-- PHP 8.1+
+- PHP 8.2+
 - HTTPS in production and staging. Secure refresh cookies are dropped on plain HTTP. Localhost HTTP works for a same-site frontend, including another port on that host.
 
 ## Related

@@ -4,7 +4,7 @@ Unit tests live in `tests/unit/` and do not need a database. Integration tests i
 
 ## Requirements
 
-- PHP 8.1+ and Composer
+- PHP 8.2+ and Composer
 - Node.js 16+ and npm 8+
 - Docker, for wp-env
 
@@ -15,7 +15,7 @@ npm install
 composer install
 ```
 
-With wp-env (WordPress 7.1, PHP 8.1, site on port 8891, tests on port 8892):
+With wp-env (WordPress 7.1, PHP 8.2, site on port 8891, tests on port 8892):
 
 ```bash
 composer run env:start   # or: npm run env:start
@@ -52,4 +52,4 @@ tests/
 
 ## CI
 
-`.github/workflows/unit-tests.yml` runs `composer test-local` across PHP 8.1–8.5. `.github/workflows/integration-tests.yml` starts wp-env and runs `npm test`.
+`.github/workflows/unit-tests.yml` runs `composer test-local` across PHP 8.2–8.5. `.github/workflows/integration-tests.yml` starts wp-env and runs `npm test`.
