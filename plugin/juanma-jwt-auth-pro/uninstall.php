@@ -53,6 +53,26 @@ $wpdb->delete(
 	array( '%s' )
 );
 
+$jmjap_passkey_tables = array(
+	$wpdb->prefix . 'jmjap_passkeys',
+	$wpdb->prefix . 'jmjap_passkey_challenges',
+);
+foreach ( $jmjap_passkey_tables as $jmjap_passkey_table ) {
+	if ( preg_match( '/^[a-zA-Z0-9_]+$/', $jmjap_passkey_table ) ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.NotPrepared
+		$wpdb->query( 'DROP TABLE IF EXISTS `' . esc_sql( $jmjap_passkey_table ) . '`' );
+	}
+}
+
+delete_option( 'jmjap_passkeys_schema' );
+
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+$wpdb->delete(
+	$wpdb->usermeta,
+	array( 'meta_key' => 'jmjap_passkey_user_handle' ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+	array( '%s' )
+);
+
 // Clear any scheduled cron jobs.
 wp_clear_scheduled_hook( 'jwt_auth_pro_clean_expired_tokens' );
 
@@ -61,6 +81,7 @@ if ( is_multisite() ) {
 	delete_site_option( 'jwt_auth_pro_settings' );
 	delete_site_option( 'jwt_auth_pro_general_settings' );
 	delete_site_option( 'jwt_auth_cookie_config' );
+	delete_site_option( 'jmjap_passkeys_schema' );
 }
 
 // Note: Constants defined in wp-config.php cannot be removed programmatically.

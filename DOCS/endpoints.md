@@ -14,7 +14,7 @@ BASE_URL="https://example.com"
 
 For authenticated requests, copy `data.access_token` from the login response into `ACCESS_TOKEN`. The login command saves the refresh cookie in `cookies.txt`; keep that file private and delete it when finished. The examples change or revoke sessions, so use a test account. See [Quick start](/docs/quick-start/) for setup.
 
-<div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Route</th><th scope="col">What it does</th></tr></thead><tbody><tr><td><span class="verb post">POST</span><code class="path"><a href="#token">/token</a></code></td><td>Log in with a username or email and the account’s normal password.</td></tr><tr><td><span class="verb post">POST</span><code class="path"><a href="#refresh">/refresh</a></code></td><td>Exchange the refresh-token cookie for a new access token.</td></tr><tr><td><span class="verb">GET</span><code class="path"><a href="#verify">/verify</a></code></td><td>Validate the bearer token and return the current user.</td></tr><tr><td><span class="verb post">POST</span><code class="path"><a href="#logout">/logout</a></code></td><td>Revoke the refresh token and delete the cookie.</td></tr><tr><td><span class="verb">GET</span><code class="path"><a href="#sessions-list">/sessions</a></code></td><td>List active sessions.</td></tr><tr><td><span class="verb del">DELETE</span><code class="path"><a href="#sessions-revoke-all">/sessions</a></code></td><td>Revoke all of a user’s sessions.</td></tr><tr><td><span class="verb del">DELETE</span><code class="path"><a href="#sessions-revoke-one">/sessions/&lt;id&gt;</a></code></td><td>Revoke one session.</td></tr></tbody></table></div>
+<div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Route</th><th scope="col">What it does</th></tr></thead><tbody><tr><td><span class="verb post">POST</span><code class="path"><a href="#token">/token</a></code></td><td>Log in with a username or email and the account’s normal password.</td></tr><tr><td><span class="verb post">POST</span><code class="path"><a href="#passkeys">/passkeys/authenticate/verify</a></code></td><td>Log in with a passkey and receive the same tokens as <code>/token</code>.</td></tr><tr><td><span class="verb post">POST</span><code class="path"><a href="#refresh">/refresh</a></code></td><td>Exchange the refresh-token cookie for a new access token.</td></tr><tr><td><span class="verb">GET</span><code class="path"><a href="#verify">/verify</a></code></td><td>Validate the bearer token and return the current user.</td></tr><tr><td><span class="verb post">POST</span><code class="path"><a href="#logout">/logout</a></code></td><td>Revoke the refresh token and delete the cookie.</td></tr><tr><td><span class="verb">GET</span><code class="path"><a href="#sessions-list">/sessions</a></code></td><td>List active sessions.</td></tr><tr><td><span class="verb del">DELETE</span><code class="path"><a href="#sessions-revoke-all">/sessions</a></code></td><td>Revoke all of a user’s sessions.</td></tr><tr><td><span class="verb del">DELETE</span><code class="path"><a href="#sessions-revoke-one">/sessions/&lt;id&gt;</a></code></td><td>Revoke one session.</td></tr></tbody></table></div>
 
 </section>
 
@@ -418,6 +418,20 @@ curl -i -X DELETE "$BASE_URL/wp-json/jwt/v1/sessions/144" \
 Revoking **one** session does not end an access token that was already issued: it stays valid until it expires. Checked with curl: a token still passed `/verify` after its single session was revoked. Revoking **every** session is different since 1.4.0: it invalidates the user’s access tokens issued before then, and they return `401 token_revoked`.
 
 <p class="src"><span>Source</span> <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-jwt-sessions.php#L45-L73">class-jwt-sessions.php</a>, <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-jwt-sessions.php#L187-L213">rest_list()</a>, <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-jwt-session-policy.php#L20-L66">class-jwt-session-policy.php</a></p>
+
+</section>
+
+<section>
+
+<a id="passkeys"></a>
+
+## Passkeys
+
+Passkeys are off until **Settings → JuanMa JWT Auth Pro** enables them. Registration requires a logged-in user. Authentication is public. A successful `POST /passkeys/authenticate/verify` returns the same envelope and refresh cookie as `POST /token`.
+
+Leave `username` out of `POST /passkeys/authenticate/options` for a usernameless login. Send a username or email to bind the challenge to that account. The browser calls `navigator.credentials.create` and `navigator.credentials.get`. Binary fields in the JSON are unpadded base64url. The repository guide [Passkeys](https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/main/developer-docs/passkeys.md) has a minimal client.
+
+`GET /passkeys` lists the current user's passkeys. `PATCH /passkeys/&lt;id&gt;` renames one (`POST` is an alias). `DELETE /passkeys/&lt;id&gt;` revokes one. The same list, rename, and revoke actions are on the WordPress profile screen.
 
 </section>
 

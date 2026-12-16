@@ -219,7 +219,19 @@ class JuanMa_JWT_Auth_Pro {
 			);
 		}
 
-		// Generate access token (JWT).
+		return $this->issue_session_for_user( $user );
+	}
+
+	/**
+	 * Issue the access token and refresh cookie returned by password login.
+	 *
+	 * Passkey authentication uses this same response. Callers have already
+	 * authenticated the user.
+	 *
+	 * @param WP_User $user Authenticated user.
+	 * @return WP_REST_Response
+	 */
+	public function issue_session_for_user( $user ) {
 		$now           = time();
 		$access_claims = array(
 			'roles' => array_values( $user->roles ),
@@ -234,7 +246,7 @@ class JuanMa_JWT_Auth_Pro {
 		$refresh_expires = $now + $refresh_ttl;
 
 		// Store refresh token.
-		$this->store_refresh_token( $user->ID, $refresh_token, $refresh_expires );
+		$this->store_refresh_token( (int) $user->ID, $refresh_token, $refresh_expires );
 
 		// Set refresh token as HTTPOnly cookie with environment-aware configuration.
 		// Path, httponly, and secure are auto-detected based on environment.
@@ -244,15 +256,13 @@ class JuanMa_JWT_Auth_Pro {
 			$refresh_expires
 		);
 
-		$response_data = array(
-			'access_token' => $access_token,
-			'token_type'   => 'Bearer',
-			'expires_in'   => $access_ttl,
-			'user'         => wp_auth_jwt_format_user_data( $user ),
-		);
-
 		return wp_auth_jwt_success_response(
-			$response_data,
+			array(
+				'access_token' => $access_token,
+				'token_type'   => 'Bearer',
+				'expires_in'   => $access_ttl,
+				'user'         => wp_auth_jwt_format_user_data( $user ),
+			),
 			'Authentication successful'
 		);
 	}

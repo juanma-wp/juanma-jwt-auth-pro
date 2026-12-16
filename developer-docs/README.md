@@ -3,6 +3,7 @@
 These documents are not inputs to the public documentation build. The current user-facing reference lives in [DOCS](../DOCS/README.md).
 
 - [Development environment and tests](DEVELOPMENT.md)
+- [Passkeys](passkeys.md)
 - [Dependency management](DEPENDENCY_MANAGEMENT.md)
 - [Authentication diagrams](diagrams.md)
 - [Troubleshooting](TROUBLESHOOTING.md)

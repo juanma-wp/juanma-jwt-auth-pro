@@ -36,6 +36,8 @@ servers:
 tags:
   - name: Authentication
     description: JWT authentication endpoints for secure token-based authentication
+  - name: Passkeys
+    description: WebAuthn passkey registration, authentication, and management
 
 paths:
   /token:
@@ -120,6 +122,277 @@ paths:
                 message: Invalid username or password
                 data:
                   status: 403
+
+  /passkeys/register/options:
+    post:
+      summary: Begin passkey registration
+      description: |
+        Start a WebAuthn registration ceremony for the authenticated user. Passkeys must be enabled.
+
+        Send the returned `data` object to `navigator.credentials.create()`. Decode `publicKey.challenge` and `publicKey.user.id` from base64url first. The challenge is single-use and expires after 120 seconds.
+      operationId: passkeyRegisterOptions
+      tags:
+        - Passkeys
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Creation options for navigator.credentials.create
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasskeyOptionsResponse'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Passkeys are disabled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /passkeys/register/verify:
+    post:
+      summary: Finish passkey registration
+      description: |
+        Verify the `PublicKeyCredential` from `navigator.credentials.create()` and store it for the authenticated user.
+
+        Send `id`, `type`, `response.clientDataJSON`, `response.attestationObject`, and optional `response.transports` as base64url strings (transports stay an array of strings). Optional `name` is the friendly label.
+      operationId: passkeyRegisterVerify
+      tags:
+        - Passkeys
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasskeyRegistrationRequest'
+      responses:
+        '200':
+          description: Passkey stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasskeyCredentialResponse'
+        '400':
+          description: Invalid response, expired challenge, or disallowed origin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: This credential id is already registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /passkeys/authenticate/options:
+    post:
+      summary: Begin passkey authentication
+      description: |
+        Start a WebAuthn authentication ceremony. Omit `username` for a discoverable (usernameless) login. Send a username or email to bind the challenge to that account and, by default, include `allowCredentials`.
+
+        Send `data` to `navigator.credentials.get()` after base64url-decoding `publicKey.challenge` and each `allowCredentials[].id`.
+      operationId: passkeyAuthenticateOptions
+      tags:
+        - Passkeys
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                  description: Account login or email. Omit for usernameless login.
+      responses:
+        '200':
+          description: Request options for navigator.credentials.get
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasskeyOptionsResponse'
+        '403':
+          description: Passkeys are disabled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /passkeys/authenticate/verify:
+    post:
+      summary: Finish passkey authentication
+      description: |
+        Verify a WebAuthn assertion. On success the response is the same envelope as `POST /token`, including the refresh-token cookie.
+
+        Authentication failures use 403 `invalid_credentials`. A reused, expired, or wrong-ceremony challenge is 400 `passkey_challenge`. An origin that is not allowlisted is 400 `passkey_origin`.
+      operationId: passkeyAuthenticateVerify
+      tags:
+        - Passkeys
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasskeyAuthenticationRequest'
+      responses:
+        '200':
+          description: Authentication successful
+          headers:
+            Set-Cookie:
+              description: HTTP-only refresh token cookie, same as POST /token.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          description: Malformed assertion, bad challenge, or disallowed origin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Passkeys disabled, or the assertion did not authenticate
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /passkeys:
+    get:
+      summary: List the current user's passkeys
+      description: |
+        Returns id, name, transports, AAGUID, created time, and last-used time. The public key and credential id are not included. Listing still works when passkeys are disabled, so existing keys can be revoked.
+      operationId: listPasskeys
+      tags:
+        - Passkeys
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Passkey list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      passkeys:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PasskeySummary'
+
+  /passkeys/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      summary: Rename a passkey
+      description: POST is accepted as an alias of PATCH. Only the owner can rename the credential.
+      operationId: renamePasskey
+      tags:
+        - Passkeys
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+      responses:
+        '200':
+          description: Passkey renamed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasskeyCredentialResponse'
+        '404':
+          description: No passkey with that id belongs to the current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      summary: Rename a passkey (POST alias)
+      operationId: renamePasskeyPost
+      tags:
+        - Passkeys
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: Passkey renamed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasskeyCredentialResponse'
+    delete:
+      summary: Revoke a passkey
+      description: Deletes the credential. It can no longer be used to obtain tokens.
+      operationId: revokePasskey
+      tags:
+        - Passkeys
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Passkey revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Passkey revoked
+                  data:
+                    type: object
+        '404':
+          description: No passkey with that id belongs to the current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /refresh:
     post:
@@ -488,3 +761,115 @@ components:
             hint:
               type: string
           additionalProperties: true
+
+    PasskeyOptionsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Passkey options created
+        data:
+          type: object
+          description: Arguments for navigator.credentials.create or navigator.credentials.get. Binary fields are unpadded base64url.
+          properties:
+            publicKey:
+              type: object
+
+    PasskeySummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        transports:
+          type: array
+          items:
+            type: string
+        aaguid:
+          type: string
+        created_at:
+          type: integer
+          description: Unix time.
+        last_used_at:
+          type: integer
+          nullable: true
+
+    PasskeyCredentialResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PasskeySummary'
+
+    PasskeyRegistrationRequest:
+      type: object
+      required:
+        - id
+        - type
+        - response
+      properties:
+        id:
+          type: string
+          description: Base64url credential id.
+        type:
+          type: string
+          example: public-key
+        name:
+          type: string
+        transports:
+          type: array
+          items:
+            type: string
+        response:
+          type: object
+          required:
+            - clientDataJSON
+            - attestationObject
+          properties:
+            clientDataJSON:
+              type: string
+              description: Base64url-encoded clientDataJSON bytes.
+            attestationObject:
+              type: string
+              description: Base64url-encoded attestationObject bytes.
+            transports:
+              type: array
+              items:
+                type: string
+
+    PasskeyAuthenticationRequest:
+      type: object
+      required:
+        - id
+        - type
+        - response
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          example: public-key
+        response:
+          type: object
+          required:
+            - clientDataJSON
+            - authenticatorData
+            - signature
+          properties:
+            clientDataJSON:
+              type: string
+            authenticatorData:
+              type: string
+            signature:
+              type: string
+            userHandle:
+              type: string
+              nullable: true
+              description: Base64url user handle. When present it must match the account that owns the credential.

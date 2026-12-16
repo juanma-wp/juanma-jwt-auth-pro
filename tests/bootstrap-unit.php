@@ -37,6 +37,11 @@ if ( ! defined( 'JMJAP_SECRET' ) ) {
 
 $jmjap_plugin_files = array(
 	'includes/helpers.php',
+	'includes/class-jwt-passkey-codec.php',
+	'includes/class-jwt-passkey-config.php',
+	'includes/class-jwt-passkey-repository.php',
+	'includes/class-jwt-passkey-ceremony.php',
+	'includes/class-jwt-passkeys.php',
 	'includes/class-auth-jwt.php',
 	'includes/class-jwt-cookie-config.php',
 	'includes/class-openapi-spec.php',

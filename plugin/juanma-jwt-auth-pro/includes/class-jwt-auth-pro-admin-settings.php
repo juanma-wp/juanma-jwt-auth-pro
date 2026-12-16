@@ -182,6 +182,38 @@ class JuanMa_JWT_Auth_Pro_Admin_Settings extends BaseAdminSettings {
 			'jwt_settings'
 		);
 
+		add_settings_field(
+			'jwt_passkeys_enabled',
+			__( 'Passkeys', 'juanma-jwt-auth-pro' ),
+			array( $this, 'jwt_passkeys_enabled_field' ),
+			'juanma-jwt-auth-pro-settings',
+			'jwt_settings'
+		);
+
+		add_settings_field(
+			'jwt_passkey_rp_id',
+			__( 'Passkey relying party ID', 'juanma-jwt-auth-pro' ),
+			array( $this, 'jwt_passkey_rp_id_field' ),
+			'juanma-jwt-auth-pro-settings',
+			'jwt_settings'
+		);
+
+		add_settings_field(
+			'jwt_passkey_rp_name',
+			__( 'Passkey relying party name', 'juanma-jwt-auth-pro' ),
+			array( $this, 'jwt_passkey_rp_name_field' ),
+			'juanma-jwt-auth-pro-settings',
+			'jwt_settings'
+		);
+
+		add_settings_field(
+			'jwt_passkey_origins',
+			__( 'Passkey allowed origins', 'juanma-jwt-auth-pro' ),
+			array( $this, 'jwt_passkey_origins_field' ),
+			'juanma-jwt-auth-pro-settings',
+			'jwt_settings'
+		);
+
 		// Use parent class for General Settings (no duplication!).
 		$this->registerGeneralSettings( 'juanma-jwt-auth-pro-general' );
 
@@ -457,6 +489,72 @@ class JuanMa_JWT_Auth_Pro_Admin_Settings extends BaseAdminSettings {
 	}
 
 	/**
+	 * Enable or disable passkey ceremonies.
+	 */
+	public function jwt_passkeys_enabled_field(): void {
+		$settings = get_option( self::OPTION_JWT_SETTINGS, array() );
+		$enabled  = is_array( $settings ) && ! empty( $settings['passkeys_enabled'] );
+		$locked   = defined( 'JMJAP_PASSKEYS' );
+
+		if ( $locked ) {
+			echo '<input type="checkbox" id="jwt_passkeys_enabled" ' . checked( $enabled, true, false ) . ' disabled="disabled" /> ';
+			echo '<p class="description">' . esc_html__( 'JMJAP_PASSKEYS in wp-config.php overrides this checkbox.', 'juanma-jwt-auth-pro' ) . '</p>';
+			return;
+		}
+
+		echo '<input type="hidden" name="' . esc_attr( self::OPTION_JWT_SETTINGS ) . '[passkeys_enabled]" value="0" />';
+		echo '<label><input type="checkbox" id="jwt_passkeys_enabled" name="' . esc_attr( self::OPTION_JWT_SETTINGS ) . '[passkeys_enabled]" value="1" ' . checked( $enabled, true, false ) . ' /> ';
+		echo esc_html__( 'Allow passkey registration and sign-in', 'juanma-jwt-auth-pro' ) . '</label>';
+		echo '<p class="description">' . esc_html__( 'Off by default. When enabled, an authenticated user can register a passkey and later receive the same JWT tokens as a password login.', 'juanma-jwt-auth-pro' ) . '</p>';
+	}
+
+	/**
+	 * Relying party ID field.
+	 */
+	public function jwt_passkey_rp_id_field(): void {
+		$settings = get_option( self::OPTION_JWT_SETTINGS, array() );
+		$value    = is_array( $settings ) && isset( $settings['passkey_rp_id'] ) ? (string) $settings['passkey_rp_id'] : '';
+		$locked   = defined( 'JMJAP_PASSKEY_RP_ID' ) && is_string( JMJAP_PASSKEY_RP_ID ) && '' !== JMJAP_PASSKEY_RP_ID;
+
+		if ( $locked ) {
+			echo '<input type="text" id="jwt_passkey_rp_id" class="regular-text" value="' . esc_attr( JMJAP_PASSKEY_RP_ID ) . '" readonly="readonly" />';
+			echo '<p class="description">' . esc_html__( 'JMJAP_PASSKEY_RP_ID in wp-config.php overrides this field. It must be a domain, or localhost, with no scheme or port.', 'juanma-jwt-auth-pro' ) . '</p>';
+			return;
+		}
+
+		echo '<input type="text" id="jwt_passkey_rp_id" class="regular-text" name="' . esc_attr( self::OPTION_JWT_SETTINGS ) . '[passkey_rp_id]" value="' . esc_attr( $value ) . '" placeholder="example.com" />';
+		echo '<p class="description">' . esc_html__( 'Leave empty to use the hostname of the site home URL. Browsers require this to match the page that calls navigator.credentials.', 'juanma-jwt-auth-pro' ) . '</p>';
+	}
+
+	/**
+	 * Relying party display name.
+	 */
+	public function jwt_passkey_rp_name_field(): void {
+		$settings = get_option( self::OPTION_JWT_SETTINGS, array() );
+		$value    = is_array( $settings ) && isset( $settings['passkey_rp_name'] ) ? (string) $settings['passkey_rp_name'] : '';
+		echo '<input type="text" id="jwt_passkey_rp_name" class="regular-text" name="' . esc_attr( self::OPTION_JWT_SETTINGS ) . '[passkey_rp_name]" value="' . esc_attr( $value ) . '" maxlength="128" />';
+		echo '<p class="description">' . esc_html__( 'Shown by the browser during the passkey prompt. Leave empty to use the site title.', 'juanma-jwt-auth-pro' ) . '</p>';
+	}
+
+	/**
+	 * Allowed WebAuthn origins.
+	 */
+	public function jwt_passkey_origins_field(): void {
+		$settings = get_option( self::OPTION_JWT_SETTINGS, array() );
+		$value    = is_array( $settings ) && isset( $settings['passkey_origins'] ) ? (string) $settings['passkey_origins'] : '';
+		$locked   = defined( 'JMJAP_PASSKEY_ORIGINS' ) && is_string( JMJAP_PASSKEY_ORIGINS ) && '' !== trim( JMJAP_PASSKEY_ORIGINS );
+
+		if ( $locked ) {
+			echo '<textarea id="jwt_passkey_origins" class="large-text" rows="4" readonly="readonly">' . esc_textarea( JMJAP_PASSKEY_ORIGINS ) . '</textarea>';
+			echo '<p class="description">' . esc_html__( 'JMJAP_PASSKEY_ORIGINS in wp-config.php overrides this field.', 'juanma-jwt-auth-pro' ) . '</p>';
+			return;
+		}
+
+		echo '<textarea id="jwt_passkey_origins" class="large-text" rows="4" name="' . esc_attr( self::OPTION_JWT_SETTINGS ) . '[passkey_origins]">' . esc_textarea( $value ) . '</textarea>';
+		echo '<p class="description">' . esc_html__( 'One origin per line, for example https://example.com. Leave empty to allow the home and site URL origins. HTTPS is required except for http://localhost.', 'juanma-jwt-auth-pro' ) . '</p>';
+	}
+
+	/**
 	 * Sanitization callbacks.
 	 */
 	/**
@@ -506,6 +604,46 @@ class JuanMa_JWT_Auth_Pro_Admin_Settings extends BaseAdminSettings {
 			$sanitized['refresh_token_expiry'] = max( 3600, min( 31536000, $expiry ) );
 		}
 
+		if ( array_key_exists( 'passkeys_enabled', $input ) && ! defined( 'JMJAP_PASSKEYS' ) ) {
+			$sanitized['passkeys_enabled'] = empty( $input['passkeys_enabled'] ) ? 0 : 1;
+		}
+
+		if ( array_key_exists( 'passkey_rp_id', $input ) && ! ( defined( 'JMJAP_PASSKEY_RP_ID' ) && is_string( JMJAP_PASSKEY_RP_ID ) && '' !== JMJAP_PASSKEY_RP_ID ) ) {
+			$rp_id = strtolower( sanitize_text_field( (string) $input['passkey_rp_id'] ) );
+			if ( '' === $rp_id || \JuanMa_JWT_Passkey_Config::is_valid_rp_id( $rp_id ) ) {
+				$sanitized['passkey_rp_id'] = $rp_id;
+			} else {
+				add_settings_error(
+					self::OPTION_JWT_SETTINGS,
+					'passkey_rp_id',
+					__( 'Passkey relying party ID must be a domain name, or localhost, with no scheme, port, or path.', 'juanma-jwt-auth-pro' )
+				);
+			}
+		}
+
+		if ( array_key_exists( 'passkey_rp_name', $input ) ) {
+			$name = sanitize_text_field( (string) $input['passkey_rp_name'] );
+			if ( strlen( $name ) > 128 ) {
+				$name = substr( $name, 0, 128 );
+			}
+			$sanitized['passkey_rp_name'] = $name;
+		}
+
+		if ( array_key_exists( 'passkey_origins', $input ) && ! ( defined( 'JMJAP_PASSKEY_ORIGINS' ) && is_string( JMJAP_PASSKEY_ORIGINS ) && '' !== trim( JMJAP_PASSKEY_ORIGINS ) ) ) {
+			$raw     = sanitize_textarea_field( (string) $input['passkey_origins'] );
+			$origins = \JuanMa_JWT_Passkey_Config::parse_origin_list( $raw );
+			$pieces  = preg_split( '/[\s,]+/', trim( $raw ) );
+			$pieces  = is_array( $pieces ) ? array_filter( $pieces ) : array();
+			if ( count( $pieces ) !== count( $origins ) ) {
+				add_settings_error(
+					self::OPTION_JWT_SETTINGS,
+					'passkey_origins',
+					__( 'Some passkey origins were removed because they are not absolute http or https origins.', 'juanma-jwt-auth-pro' )
+				);
+			}
+			$sanitized['passkey_origins'] = implode( "\n", $origins );
+		}
+
 		return $sanitized;
 	}
 
@@ -524,6 +662,10 @@ class JuanMa_JWT_Auth_Pro_Admin_Settings extends BaseAdminSettings {
 				'secret_key'           => '',
 				'access_token_expiry'  => 3600,
 				'refresh_token_expiry' => 2592000,
+				'passkeys_enabled'     => 0,
+				'passkey_rp_id'        => '',
+				'passkey_rp_name'      => '',
+				'passkey_origins'      => '',
 			)
 		);
 	}

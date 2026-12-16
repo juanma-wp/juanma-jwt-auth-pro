@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Passkeys (WebAuthn / FIDO2) on `jwt/v1`. An authenticated user can register passkeys, then sign in with a passkey, including usernameless discoverable credentials, and receive the same access token and refresh cookie as `POST /jwt/v1/token`. Challenges are single-use, origin and RP ID are checked, and signature counters are enforced. Passkeys are off until enabled in settings. Users can list, rename, and revoke passkeys over REST or on their profile.
+
 ## [1.4.2] - 2026-12-12
 
 ### Changed

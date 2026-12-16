@@ -84,6 +84,13 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 	 */
 	private $openapi_spec;
 
+	/**
+	 * Passkey ceremonies.
+	 *
+	 * @var JuanMa_JWT_Passkeys|null
+	 */
+	private $passkeys = null;
+
 
 	/**
 	 * Constructor.
@@ -100,6 +107,9 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 	public function init(): void {
 		$this->load_dependencies();
 		$this->setup_constants();
+		if ( class_exists( 'JuanMa_JWT_Passkey_Schema' ) ) {
+			JuanMa_JWT_Passkey_Schema::maybe_install();
+		}
 		$this->init_components();
 		$this->init_hooks();
 	}
@@ -122,6 +132,11 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-session-policy.php';
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-sessions.php';
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-openapi-spec.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-codec.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-config.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-repository.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-ceremony.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkeys.php';
 	}
 
 	/**
@@ -162,6 +177,14 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 
 		$this->auth_jwt     = new JuanMa_JWT_Auth_Pro();
 		$this->openapi_spec = new JuanMa_JWT_Auth_Pro_OpenAPI_Spec();
+		if ( class_exists( 'JuanMa_JWT_Passkeys' ) ) {
+			$this->passkeys = new JuanMa_JWT_Passkeys(
+				$this->auth_jwt,
+				new JuanMa_JWT_Passkey_Credential_Store(),
+				new JuanMa_JWT_Passkey_Challenge_Store()
+			);
+			$this->passkeys->register_hooks();
+		}
 	}
 
 	/**
@@ -216,6 +239,9 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 	 */
 	public function register_rest_routes(): void {
 		$this->auth_jwt->register_routes();
+		if ( $this->passkeys instanceof JuanMa_JWT_Passkeys ) {
+			$this->passkeys->register_routes();
+		}
 		$this->openapi_spec->register_routes();
 	}
 
@@ -273,6 +299,12 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 	 */
 	public function activate(): void {
 		$this->create_refresh_tokens_table();
+		if ( ! class_exists( 'JuanMa_JWT_Passkey_Schema' ) ) {
+			require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-repository.php';
+		}
+		if ( class_exists( 'JuanMa_JWT_Passkey_Schema' ) ) {
+			JuanMa_JWT_Passkey_Schema::install();
+		}
 	}
 
 	/**
