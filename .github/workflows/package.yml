@@ -36,6 +36,9 @@ jobs:
       - name: Build the release zip
         run: sh bin/build-plugin.sh
 
+      - name: Lint every PHP file in the zip
+        run: php bin/lint-dist-zip.php --zip build/juanma-jwt-auth-pro.zip
+
       - name: Assert the zip contents
         run: php bin/assert-dist-zip.php --zip build/juanma-jwt-auth-pro.zip --lock plugin/juanma-jwt-auth-pro/composer.lock --prefix 'JuanmaJwtAuthPro\Vendor\'
 
