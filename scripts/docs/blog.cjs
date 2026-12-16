@@ -118,4 +118,24 @@ function renderBlog(md, posts = readPosts()) {
   return files;
 }
 
-module.exports = { parsePost, readPosts, articleBody, relatedLinks, renderBlog };
+// Article figures live next to the Markdown, under assets/blog/<slug>/, and ship with the page.
+function blogAssetPaths(directory = path.join(root, 'assets/blog')) {
+  if (!fs.existsSync(directory)) return [];
+  const images = [];
+  const walk = current => {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, entry.name);
+      const relative = path.relative(root, full).split(path.sep).join('/');
+      if (entry.isSymbolicLink()) throw new Error(`Symlink in blog assets: ${relative}`);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile()) {
+        if (!/\.(?:png|jpe?g|webp|svg)$/.test(entry.name)) throw new Error(`Blog assets must be images: ${relative}`);
+        images.push(relative);
+      }
+    }
+  };
+  walk(directory);
+  return images.sort();
+}
+
+module.exports = { parsePost, readPosts, articleBody, relatedLinks, renderBlog, blogAssetPaths };

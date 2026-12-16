@@ -6,7 +6,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const config = require('./spacefast.json');
 const pages = require('./pages.json');
-const { readPosts } = require('./blog.cjs');
+const { readPosts, blogAssetPaths } = require('./blog.cjs');
 
 function filesFrom(directory) {
   const documentation = pages.map(({ slug }) => {
@@ -15,7 +15,7 @@ function filesFrom(directory) {
   });
   const blog = ['blog/index.html', ...readPosts().map(post => `blog/${post.slug}/index.html`)];
   const search = ['search/index.html', 'assets/search-index.json', 'assets/search.css', 'assets/search.js'];
-  const assets = ['assets/docs/wordpress-studio-open-in-browser.png', 'assets/page-actions.css', 'assets/page-actions.js'];
+  const assets = ['assets/docs/wordpress-studio-open-in-browser.png', 'assets/page-actions.css', 'assets/page-actions.js', ...blogAssetPaths()];
   // sitemap.xml is built and tested but not uploaded: the live sitemap is maintained outside
   // this repository, and replacing it needs its owner and a rollback plan first.
   const machine = ['llms.txt', 'llms-full.txt', 'openapi.yaml',

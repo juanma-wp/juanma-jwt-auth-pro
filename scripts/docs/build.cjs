@@ -19,7 +19,7 @@ const args = process.argv.slice(2);
 const check = args.includes('--check');
 const target = args.find(arg => arg !== '--check');
 if (!target) throw new Error('Usage: npm run docs:build -- SITE_DIRECTORY [--check]');
-const { renderBlog } = require('./blog.cjs');
+const { renderBlog, blogAssetPaths } = require('./blog.cjs');
 const { buildSearch } = require('./search.cjs');
 const { buildLlms, pluginVersion } = require('./llms.cjs');
 const version = pluginVersion();
@@ -107,5 +107,18 @@ const machine = buildLlms();
 for (const file of machine) writePage(file.relative, file.html);
 for (const name of ['page-actions.css', 'page-actions.js']) writePage(`assets/${name}`, fs.readFileSync(path.join(__dirname, 'assets', name), 'utf8'));
 writeAsset('wordpress-studio-open-in-browser.png');
+for (const relative of blogAssetPaths()) {
+  const source = path.join(root, relative);
+  const output = path.join(target, relative);
+  if (check) {
+    if (!fs.existsSync(output) || !fs.readFileSync(output).equals(fs.readFileSync(source))) {
+      console.error(`Out of date: ${output}`);
+      stale++;
+    }
+  } else {
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    fs.copyFileSync(source, output);
+  }
+}
 console.log(`${pages.length} documentation pages, ${blog.length} blog pages, ${search.length} search files and ${machine.length} machine-readable files ${check ? 'checked' : 'built'}; ${stale} stale`);
 if (stale) process.exitCode = 1;
