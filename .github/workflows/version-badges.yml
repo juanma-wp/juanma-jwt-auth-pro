@@ -24,7 +24,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.1'
+          php-version: '8.2'
 
       - name: Check README badges against readme.txt
         run: php bin/version-badges.php check --readme plugin/juanma-jwt-auth-pro/readme.txt --plugin plugin/juanma-jwt-auth-pro/juanma-jwt-auth-pro.php --markdown README.md
@@ -58,7 +58,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.1'
+          php-version: '8.2'
 
       - name: Read the finished jobs
         env:

@@ -9,9 +9,8 @@
  * service is never called. A counter that stays at 0 is accepted by the
  * library before this plugin's compare-and-set.
  *
- * web-auth/webauthn-lib 4.9 reads rpId on creation options, which do not
- * declare that property, and then falls through to rp->id. The warning is
- * ignored for that property only.
+ * web-auth/webauthn-lib 5.3 checks the origin against the same allowlist.
+ * The stored public key is still the COSE key from that library.
  *
  * @package JM_JWTAuthPro
  */
@@ -20,8 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use JuanmaJwtAuthPro\Vendor\Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use JuanmaJwtAuthPro\Vendor\Symfony\Component\Uid\Uuid;
-use JuanmaJwtAuthPro\Vendor\Webauthn\AttestationStatement\AttestationObjectLoader;
 use JuanmaJwtAuthPro\Vendor\Webauthn\AttestationStatement\AttestationStatementSupportManager;
 use JuanmaJwtAuthPro\Vendor\Webauthn\AuthenticatorAssertionResponse;
 use JuanmaJwtAuthPro\Vendor\Webauthn\AuthenticatorAssertionResponseValidator;
@@ -29,14 +28,15 @@ use JuanmaJwtAuthPro\Vendor\Webauthn\AuthenticatorAttestationResponse;
 use JuanmaJwtAuthPro\Vendor\Webauthn\AuthenticatorAttestationResponseValidator;
 use JuanmaJwtAuthPro\Vendor\Webauthn\AuthenticatorSelectionCriteria;
 use JuanmaJwtAuthPro\Vendor\Webauthn\CeremonyStep\CeremonyStepManagerFactory;
+use JuanmaJwtAuthPro\Vendor\Webauthn\CredentialRecord;
+use JuanmaJwtAuthPro\Vendor\Webauthn\Denormalizer\WebauthnSerializerFactory;
 use JuanmaJwtAuthPro\Vendor\Webauthn\Exception\CounterException;
+use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredential;
 use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialCreationOptions;
 use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialDescriptor;
-use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialLoader;
 use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialParameters;
 use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialRequestOptions;
 use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialRpEntity;
-use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialSource;
 use JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredentialUserEntity;
 use JuanmaJwtAuthPro\Vendor\Webauthn\TrustPath\EmptyTrustPath;
 
@@ -188,26 +188,17 @@ class JuanMa_JWT_Passkey_Ceremony {
 			}
 
 			$options = $this->creation_options_object( $challenge_raw, $user_handle );
-			$source  = $this->without_rpid_notice(
-				static function () use ( $response, $options ) {
-					$factory = new CeremonyStepManagerFactory();
-					$factory->setSecuredRelyingPartyId( array( 'localhost' ) );
-					$validator = AuthenticatorAttestationResponseValidator::create(
-						null,
-						null,
-						null,
-						null,
-						null,
-						$factory->creationCeremony()
-					);
-					return $validator->check( $response, $options, JuanMa_JWT_Passkey_Config::rp_id() );
-				}
+			$factory = $this->ceremony_factory();
+			$source  = AuthenticatorAttestationResponseValidator::create( $factory->creationCeremony() )->check(
+				$response,
+				$options,
+				JuanMa_JWT_Passkey_Config::rp_id()
 			);
 		} catch ( \Throwable $exception ) {
 			return $this->library_error( $exception, $this->failure_code( $exception ) );
 		}
 
-		if ( ! $source instanceof PublicKeyCredentialSource || '' === $source->credentialPublicKey ) {
+		if ( ! $source instanceof CredentialRecord || '' === $source->credentialPublicKey ) {
 			return wp_auth_jwt_error_response( 'passkey_rejected', 'The passkey could not be verified', 400 );
 		}
 
@@ -257,8 +248,8 @@ class JuanMa_JWT_Passkey_Ceremony {
 				return wp_auth_jwt_error_response( 'invalid_passkey', 'The passkey response is not valid', 400 );
 			}
 
-			$uuid    = '' !== $aaguid ? $aaguid : '00000000-0000-0000-0000-000000000000';
-			$source  = PublicKeyCredentialSource::create(
+			$uuid       = '' !== $aaguid ? $aaguid : '00000000-0000-0000-0000-000000000000';
+			$record     = CredentialRecord::create(
 				$id,
 				'public-key',
 				array(),
@@ -269,34 +260,27 @@ class JuanMa_JWT_Passkey_Ceremony {
 				$user_handle,
 				$previous_counter
 			);
-			$options = PublicKeyCredentialRequestOptions::create(
+			$options    = PublicKeyCredentialRequestOptions::create(
 				$challenge_raw,
 				JuanMa_JWT_Passkey_Config::rp_id(),
 				array( PublicKeyCredentialDescriptor::create( 'public-key', $id ) ),
 				AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_REQUIRED,
 				$this->timeout_ms()
 			);
-			$updated = $this->without_rpid_notice(
-				static function () use ( $source, $response, $options, $user_handle ) {
-					$factory = new CeremonyStepManagerFactory();
-					$factory->setSecuredRelyingPartyId( array( 'localhost' ) );
-					$validator  = AuthenticatorAssertionResponseValidator::create(
-						null,
-						null,
-						null,
-						null,
-						null,
-						$factory->requestCeremony()
-					);
-					$identified = '' !== $user_handle ? $user_handle : null;
-					return $validator->check( $source, $response, $options, JuanMa_JWT_Passkey_Config::rp_id(), $identified );
-				}
+			$factory    = $this->ceremony_factory();
+			$identified = '' !== $user_handle ? $user_handle : null;
+			$updated    = AuthenticatorAssertionResponseValidator::create( $factory->requestCeremony() )->check(
+				$record,
+				$response,
+				$options,
+				JuanMa_JWT_Passkey_Config::rp_id(),
+				$identified
 			);
 		} catch ( \Throwable $exception ) {
 			return $this->library_error( $exception, $this->failure_code( $exception ) );
 		}
 
-		if ( ! $updated instanceof PublicKeyCredentialSource ) {
+		if ( ! $updated instanceof CredentialRecord ) {
 			return wp_auth_jwt_error_response( 'passkey_rejected', 'The passkey could not be verified', 400 );
 		}
 
@@ -471,15 +455,37 @@ class JuanMa_JWT_Passkey_Ceremony {
 	}
 
 	/**
-	 * Load a browser credential with the non-serializer loader.
+	 * Load a browser credential with the library serializer.
 	 *
 	 * @param array<string, mixed> $payload Payload.
-	 * @return \JuanmaJwtAuthPro\Vendor\Webauthn\PublicKeyCredential
+	 * @return PublicKeyCredential
+	 * @throws \RuntimeException When the payload is not a public key credential.
 	 */
 	private function load_credential( array $payload ) {
-		$manager = AttestationStatementSupportManager::create();
-		$loader  = PublicKeyCredentialLoader::create( AttestationObjectLoader::create( $manager ) );
-		return $loader->loadArray( $this->credential_json( $payload ) );
+		$manager    = AttestationStatementSupportManager::create();
+		$serializer = ( new WebauthnSerializerFactory( $manager ) )->create();
+		if ( ! $serializer instanceof DenormalizerInterface ) {
+			throw new \RuntimeException( 'The passkey response is not valid' );
+		}
+		$loaded = $serializer->denormalize( $this->credential_json( $payload ), PublicKeyCredential::class, 'json' );
+		if ( ! $loaded instanceof PublicKeyCredential ) {
+			throw new \RuntimeException( 'The passkey response is not valid' );
+		}
+		return $loaded;
+	}
+
+	/**
+	 * Ceremony steps for this site's origin allowlist. Attestation stays none-only.
+	 *
+	 * @return CeremonyStepManagerFactory
+	 */
+	private function ceremony_factory() {
+		$factory = new CeremonyStepManagerFactory();
+		$origins = JuanMa_JWT_Passkey_Config::origins();
+		if ( ! empty( $origins ) ) {
+			$factory->setAllowedOrigins( $origins, false );
+		}
+		return $factory;
 	}
 
 	/**
@@ -502,8 +508,7 @@ class JuanMa_JWT_Passkey_Ceremony {
 			AuthenticatorSelectionCriteria::create(
 				null,
 				AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_REQUIRED,
-				AuthenticatorSelectionCriteria::RESIDENT_KEY_REQUIREMENT_REQUIRED,
-				true
+				AuthenticatorSelectionCriteria::RESIDENT_KEY_REQUIREMENT_REQUIRED
 			),
 			PublicKeyCredentialCreationOptions::ATTESTATION_CONVEYANCE_PREFERENCE_NONE,
 			$exclude,
@@ -518,31 +523,6 @@ class JuanMa_JWT_Passkey_Ceremony {
 	 */
 	private function timeout_ms(): int {
 		return JuanMa_JWT_Passkey_Config::challenge_ttl() * 1000;
-	}
-
-	/**
-	 * Run a library check, ignoring the undefined rpId warning on creation options.
-	 *
-	 * @param callable $callback Library call.
-	 * @return mixed
-	 */
-	private function without_rpid_notice( callable $callback ) {
-		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- web-auth/webauthn-lib 4.9 warns when creation options have no rpId property, then uses rp->id.
-		set_error_handler(
-			static function ( $severity, $message ) {
-				unset( $severity );
-				if ( is_string( $message ) && false !== strpos( $message, 'Undefined property' ) && false !== strpos( $message, 'rpId' ) ) {
-					return true;
-				}
-				return false;
-			},
-			E_WARNING | E_DEPRECATED
-		);
-		try {
-			return $callback();
-		} finally {
-			restore_error_handler();
-		}
 	}
 
 	/**

@@ -60,10 +60,17 @@ for ( $i = 0; $i < $zip->numFiles; $i++ ) {
 	if ( 'strauss.phar' === basename( $name ) || 'autoload_aliases.php' === basename( $name ) ) {
 		$failures[] = "Release file must not ship: {$name}";
 	}
+	$parts = explode( '/', $name );
 	foreach ( array( 'phpunit', 'phpstan', 'squizlabs', 'wp-coding-standards', 'dealerdirect', 'yoast' ) as $dev ) {
-		if ( in_array( $dev, explode( '/', $name ), true ) ) {
-			$failures[] = "Dev dependency shipped: {$name}";
+		$index = array_search( $dev, $parts, true );
+		if ( false === $index ) {
+			continue;
 		}
+		// phpstan/phpdoc-parser is a production dependency of the WebAuthn serializer, not PHPStan itself.
+		if ( 'phpstan' === $dev && isset( $parts[ $index + 1 ] ) && 'phpdoc-parser' === $parts[ $index + 1 ] ) {
+			continue;
+		}
+		$failures[] = "Dev dependency shipped: {$name}";
 	}
 
 	if ( false !== strpos( $name, 'vendor-prefixed/autoload.php' ) ) {
