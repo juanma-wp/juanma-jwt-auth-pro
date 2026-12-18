@@ -198,6 +198,14 @@ class JuanMa_JWT_Auth_Pro {
 			return \JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cors::handleOptionsRequest();
 		}
 
+		if ( class_exists( 'JuanMa_JWT_Email_Otp_Config' ) && JuanMa_JWT_Email_Otp_Config::password_login_disabled() ) {
+			return wp_auth_jwt_error_response(
+				'password_login_disabled',
+				'Password sign-in is disabled. Sign in with an email code or a passkey.',
+				403
+			);
+		}
+
 		$username = $request->get_param( 'username' );
 		$password = $request->get_param( 'password' );
 
@@ -604,7 +612,7 @@ class JuanMa_JWT_Auth_Pro {
 		}
 		if ( isset( $metadata['auth_method'] ) && is_string( $metadata['auth_method'] ) ) {
 			$method = sanitize_key( $metadata['auth_method'] );
-			if ( in_array( $method, array( 'password', 'passkey' ), true ) ) {
+			if ( in_array( $method, array( 'password', 'passkey', 'email_otp' ), true ) ) {
 				$stored['auth_method'] = $method;
 			}
 		}

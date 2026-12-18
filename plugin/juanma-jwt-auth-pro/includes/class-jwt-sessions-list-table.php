@@ -161,7 +161,7 @@ class JuanMa_JWT_Sessions_List_Table extends WP_List_Table {
 	}
 
 	/**
-	 * Password or passkey label for a session row.
+	 * Password, passkey, or email-code label for a session row.
 	 *
 	 * @param array<string, mixed> $item Row.
 	 * @return string
@@ -174,6 +174,9 @@ class JuanMa_JWT_Sessions_List_Table extends WP_List_Table {
 		}
 		if ( 'password' === $method ) {
 			return 'password';
+		}
+		if ( 'email_otp' === $method ) {
+			return 'email code';
 		}
 		return '';
 	}

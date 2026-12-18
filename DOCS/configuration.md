@@ -46,7 +46,7 @@ define( 'JMJAP_REFRESH_TTL', 1209600 );  // 14 days
 
 _Settings → JuanMa JWT Auth Pro_ has these tabs:
 
-<div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Tab</th><th scope="col">What it has</th></tr></thead><tbody><tr><td>JWT Settings</td><td>The secret, the access-token expiry and the refresh-token expiry.</td></tr><tr><td>General Settings</td><td><em>Enable Debug Logging</em> and <em>CORS Allowed Origins</em>, one origin per line. See <a href="/docs/cors/">CORS</a>.</td></tr><tr><td>Cookie Settings</td><td>A read-only view of the detected environment and the active cookie settings. Change cookie settings with constants or filters: see <a href="/docs/cookies/#overrides">Cookies</a>.</td></tr><tr><td>API Documentation</td><td>The OpenAPI description of the auth routes.</td></tr><tr><td>Sessions</td><td>Active sessions, for users who can manage options. See <a href="/docs/sessions/">Sessions</a>.</td></tr></tbody></table></div>
+<div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Tab</th><th scope="col">What it has</th></tr></thead><tbody><tr><td>JWT Settings</td><td>The secret, the access-token expiry, the refresh-token expiry, passkeys, email sign-in codes, and the switch that disables password login on <code>POST /token</code>.</td></tr><tr><td>General Settings</td><td><em>Enable Debug Logging</em> and <em>CORS Allowed Origins</em>, one origin per line. See <a href="/docs/cors/">CORS</a>.</td></tr><tr><td>Cookie Settings</td><td>A read-only view of the detected environment and the active cookie settings. Change cookie settings with constants or filters: see <a href="/docs/cookies/#overrides">Cookies</a>.</td></tr><tr><td>API Documentation</td><td>The OpenAPI description of the auth routes.</td></tr><tr><td>Sessions</td><td>Active sessions, for users who can manage options. See <a href="/docs/sessions/">Sessions</a>.</td></tr></tbody></table></div>
 
 <p class="src"><span>Source</span> <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-jwt-auth-pro-admin-settings.php#L239-L266">tabs</a>, <a href="https://github.com/juanma-wp/wp-rest-auth-toolkit/blob/v1.3.0/src/Admin/BaseAdminSettings.php#L90-L130">General Settings fields</a></p>
 
@@ -58,7 +58,26 @@ _Settings → JuanMa JWT Auth Pro_ has these tabs:
 
 ## All constants
 
-<div class="tbl-wrap"><table class="tbl brk"><thead><tr><th scope="col">Constant</th><th scope="col">Purpose</th></tr></thead><tbody><tr><td><code>JMJAP_SECRET</code></td><td>The signing secret. See above.</td></tr><tr><td><code>JMJAP_ACCESS_TTL</code></td><td>Access-token lifetime in seconds.</td></tr><tr><td><code>JMJAP_REFRESH_TTL</code></td><td>Refresh-token lifetime in seconds.</td></tr><tr><td><code>JWT_AUTH_COOKIE_SAMESITE</code></td><td>Cookie <code>SameSite</code>: <code>Lax</code>, <code>Strict</code> or <code>None</code>.</td></tr><tr><td><code>JWT_AUTH_COOKIE_SECURE</code></td><td>Cookie <code>Secure</code> flag.</td></tr><tr><td><code>JWT_AUTH_COOKIE_PATH</code></td><td>Cookie path.</td></tr><tr><td><code>JWT_AUTH_COOKIE_DOMAIN</code></td><td>Cookie domain.</td></tr><tr><td><code>JWT_AUTH_COOKIE_HTTPONLY</code></td><td>Cookie <code>HttpOnly</code> flag.</td></tr><tr><td><code>JWT_AUTH_COOKIE_AUTO_DETECT</code></td><td>Set to <code>false</code> to turn the environment defaults off.</td></tr><tr><td><code>WP_ENVIRONMENT_TYPE</code></td><td>WordPress’s own constant. The cookie defaults follow it: see <a href="/docs/cookies/#detection">Cookies</a>.</td></tr></tbody></table></div>
+<div class="tbl-wrap"><table class="tbl brk"><thead><tr><th scope="col">Constant</th><th scope="col">Purpose</th></tr></thead><tbody><tr><td><code>JMJAP_SECRET</code></td><td>The signing secret. See above.</td></tr><tr><td><code>JMJAP_ACCESS_TTL</code></td><td>Access-token lifetime in seconds.</td></tr><tr><td><code>JMJAP_REFRESH_TTL</code></td><td>Refresh-token lifetime in seconds.</td></tr><tr><td><code>JMJAP_EMAIL_OTP</code></td><td>Turn email one-time-code sign-in on or off. Wins over the checkbox. Off when unset.</td></tr><tr><td><code>JMJAP_EMAIL_OTP_TTL</code></td><td>Code lifetime in seconds, clamped to 60–900. Default 600.</td></tr><tr><td><code>JMJAP_EMAIL_OTP_LENGTH</code></td><td><code>6</code> or <code>8</code> digits. Anything else is 6.</td></tr><tr><td><code>JMJAP_DISABLE_PASSWORD_LOGIN</code></td><td>Reject passwords on <code>POST /jwt/v1/token</code>. Passkeys, email codes, refresh, and sessions stay available. <code>wp-login.php</code> is unchanged.</td></tr><tr><td><code>JWT_AUTH_COOKIE_SAMESITE</code></td><td>Cookie <code>SameSite</code>: <code>Lax</code>, <code>Strict</code> or <code>None</code>.</td></tr><tr><td><code>JWT_AUTH_COOKIE_SECURE</code></td><td>Cookie <code>Secure</code> flag.</td></tr><tr><td><code>JWT_AUTH_COOKIE_PATH</code></td><td>Cookie path.</td></tr><tr><td><code>JWT_AUTH_COOKIE_DOMAIN</code></td><td>Cookie domain.</td></tr><tr><td><code>JWT_AUTH_COOKIE_HTTPONLY</code></td><td>Cookie <code>HttpOnly</code> flag.</td></tr><tr><td><code>JWT_AUTH_COOKIE_AUTO_DETECT</code></td><td>Set to <code>false</code> to turn the environment defaults off.</td></tr><tr><td><code>WP_ENVIRONMENT_TYPE</code></td><td>WordPress’s own constant. The cookie defaults follow it: see <a href="/docs/cookies/#detection">Cookies</a>.</td></tr></tbody></table></div>
+
+</section>
+
+<section>
+
+<a id="email-otp"></a>
+
+## Email codes and password login
+
+Email sign-in and the password-login switch live on the JWT Settings tab. Both are off unless you turn them on. A constant in `wp-config.php` wins, and the matching field is then read-only.
+
+````jwt-example {"id":"cfg-otp","title":"wp-config.php"}
+define( 'JMJAP_EMAIL_OTP', true );
+define( 'JMJAP_EMAIL_OTP_TTL', 600 );
+define( 'JMJAP_EMAIL_OTP_LENGTH', 6 );
+define( 'JMJAP_DISABLE_PASSWORD_LOGIN', false );
+````
+
+Disabling password login does not change the WordPress login screen. It only changes `POST /jwt/v1/token`. If you do that while email codes and passkeys are both off, apps that use this plugin cannot sign in. The settings screen warns about that and still saves the choice. Details and the mail filters are in [Endpoints](/docs/endpoints/#email-otp) and [Hooks](/docs/hooks/).
 
 </section>
 
@@ -68,7 +87,7 @@ _Settings → JuanMa JWT Auth Pro_ has these tabs:
 
 ## Uninstall
 
-Deactivating the plugin keeps its data. Deleting it from the Plugins screen drops the refresh-token table, so every session ends, and deletes the options `jwt_auth_pro_settings`, `jwt_auth_pro_general_settings` and `jwt_auth_cookie_config` and the plugin’s transients.
+Deactivating the plugin keeps its data. Deleting it from the Plugins screen drops the refresh-token table, the passkey tables, and the email-code tables, so every session ends, and deletes the options `jwt_auth_pro_settings`, `jwt_auth_pro_general_settings` and `jwt_auth_cookie_config` and the plugin’s transients.
 
 <p class="src"><span>Source</span> <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/uninstall.php">uninstall.php</a></p>
 

@@ -91,6 +91,13 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 	 */
 	private $passkeys = null;
 
+	/**
+	 * Email one-time-code sign-in.
+	 *
+	 * @var JuanMa_JWT_Email_Otp|null
+	 */
+	private $email_otp = null;
+
 
 	/**
 	 * Constructor.
@@ -110,6 +117,9 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 		if ( class_exists( 'JuanMa_JWT_Passkey_Schema' ) && JuanMa_JWT_Passkey_Schema::needs_install() ) {
 			$this->create_refresh_tokens_table();
 			JuanMa_JWT_Passkey_Schema::install();
+		}
+		if ( class_exists( 'JuanMa_JWT_Email_Otp_Schema' ) && JuanMa_JWT_Email_Otp_Schema::needs_install() ) {
+			JuanMa_JWT_Email_Otp_Schema::install();
 		}
 		$this->init_components();
 		$this->init_hooks();
@@ -139,6 +149,10 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-rate-limit.php';
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkey-ceremony.php';
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-passkeys.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-email-otp-config.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-email-otp-store.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-email-otp-rate-limit.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-email-otp.php';
 	}
 
 	/**
@@ -186,6 +200,9 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 				new JuanMa_JWT_Passkey_Challenge_Store()
 			);
 			$this->passkeys->register_hooks();
+		}
+		if ( class_exists( 'JuanMa_JWT_Email_Otp' ) ) {
+			$this->email_otp = new JuanMa_JWT_Email_Otp( $this->auth_jwt );
 		}
 	}
 
@@ -243,6 +260,9 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 		$this->auth_jwt->register_routes();
 		if ( $this->passkeys instanceof JuanMa_JWT_Passkeys ) {
 			$this->passkeys->register_routes();
+		}
+		if ( $this->email_otp instanceof JuanMa_JWT_Email_Otp ) {
+			$this->email_otp->register_routes();
 		}
 		$this->openapi_spec->register_routes();
 	}
@@ -306,6 +326,12 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 		}
 		if ( class_exists( 'JuanMa_JWT_Passkey_Schema' ) ) {
 			JuanMa_JWT_Passkey_Schema::install();
+		}
+		if ( ! class_exists( 'JuanMa_JWT_Email_Otp_Schema' ) ) {
+			require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-email-otp-store.php';
+		}
+		if ( class_exists( 'JuanMa_JWT_Email_Otp_Schema' ) ) {
+			JuanMa_JWT_Email_Otp_Schema::install();
 		}
 	}
 
