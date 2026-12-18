@@ -597,13 +597,14 @@ class JuanMa_JWT_Auth_Pro_Admin_Settings extends BaseAdminSettings {
 		if ( $locked ) {
 			echo '<input type="checkbox" id="jwt_email_otp_enabled" ' . checked( $enabled, true, false ) . ' disabled="disabled" /> ';
 			echo '<p class="description">' . esc_html__( 'JMJAP_EMAIL_OTP in wp-config.php overrides this checkbox.', 'juanma-jwt-auth-pro' ) . '</p>';
-			return;
+		} else {
+			echo '<input type="hidden" name="' . esc_attr( self::OPTION_JWT_SETTINGS ) . '[email_otp_enabled]" value="0" />';
+			echo '<label><input type="checkbox" id="jwt_email_otp_enabled" name="' . esc_attr( self::OPTION_JWT_SETTINGS ) . '[email_otp_enabled]" value="1" ' . checked( $enabled, true, false ) . ' /> ';
+			echo esc_html__( 'Allow sign-in with an email code', 'juanma-jwt-auth-pro' ) . '</label>';
+			echo '<p class="description">' . esc_html__( 'Off by default. When enabled, an existing user can request a one-time code and receive the same JWT tokens as a password login. New accounts are not created.', 'juanma-jwt-auth-pro' ) . '</p>';
 		}
 
-		echo '<input type="hidden" name="' . esc_attr( self::OPTION_JWT_SETTINGS ) . '[email_otp_enabled]" value="0" />';
-		echo '<label><input type="checkbox" id="jwt_email_otp_enabled" name="' . esc_attr( self::OPTION_JWT_SETTINGS ) . '[email_otp_enabled]" value="1" ' . checked( $enabled, true, false ) . ' /> ';
-		echo esc_html__( 'Allow sign-in with an email code', 'juanma-jwt-auth-pro' ) . '</label>';
-		echo '<p class="description">' . esc_html__( 'Off by default. When enabled, an existing user can request a one-time code and receive the same JWT tokens as a password login. New accounts are not created.', 'juanma-jwt-auth-pro' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Accounts that can manage options, including administrators, cannot use email sign-in unless the juanma_jwt_auth_pro_email_otp_user_allowed filter returns true for them. A mailbox compromise then cannot skip wp-login.php protections such as two-factor authentication.', 'juanma-jwt-auth-pro' ) . '</p>';
 	}
 
 	/**

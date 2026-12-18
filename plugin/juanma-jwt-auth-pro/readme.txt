@@ -119,7 +119,9 @@ Yes! JWT Auth Pro is designed specifically for modern applications including mob
 
 Yes. Passkeys and email one-time codes are both optional and off until you enable them under **Settings → JuanMa JWT Auth Pro**.
 
-Email codes are for accounts that already exist. `POST /wp-json/jwt/v1/otp/request` with an email address sends a short numeric code when that person is allowed to use email sign-in. The same success response is returned when the address is unknown, so the endpoint does not reveal who has an account. `POST /wp-json/jwt/v1/otp/verify` with the email and the code returns the same access token and refresh cookie as a password login. A code works once.
+Email codes are for accounts that already exist. `POST /wp-json/jwt/v1/otp/request` with an email address sends a short numeric code when that person is allowed to use email sign-in. The same success response is returned when the address is unknown or the mailer fails, so the endpoint does not reveal who has an account. `POST /wp-json/jwt/v1/otp/verify` with the email and the code returns the same access token and refresh cookie as a password login. A code works once.
+
+Administrators, and any account that can manage options, cannot use email sign-in unless the `juanma_jwt_auth_pro_email_otp_user_allowed` filter returns true for them. That keeps a mailbox compromise from skipping the WordPress login screen, including two-factor authentication installed there.
 
 `define( 'JMJAP_EMAIL_OTP', true );` in `wp-config.php` overrides the checkbox. `JMJAP_EMAIL_OTP_TTL` is the lifetime in seconds (60 to 900). `JMJAP_EMAIL_OTP_LENGTH` is 6 or 8.
 

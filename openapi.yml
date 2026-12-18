@@ -143,11 +143,11 @@ paths:
     post:
       summary: Request an email sign-in code
       description: |
-        Ask for a one-time code for an existing WordPress user. Email sign-in is off until an administrator enables it.
+        Ask for a one-time code for an existing WordPress user. Email sign-in is off until it is enabled in settings or with `JMJAP_EMAIL_OTP`.
 
-        A valid email always gets the same `200` body when the address is unknown, has no account, or is not allowed to use email sign-in. A code is emailed only for an allowed existing user. The response does not say which case it was.
+        A valid email always gets the same `200` body when the address is unknown, has no account, is not allowed, or the mailer fails. A code is emailed only for an allowed existing user. The response does not say which case it was. Accounts that can `manage_options`, including administrators, are excluded unless `juanma_jwt_auth_pro_email_otp_user_allowed` returns true.
 
-        Codes are numeric (6 digits by default, or 8), expire after 10 minutes by default (1–15 minutes), and are stored only as an HMAC. A new request invalidates the previous code. The same address can request another code after 60 seconds.
+        Codes are numeric (6 digits by default, or 8), expire after 10 minutes by default (1–15 minutes), and are stored only as an HMAC. A new request invalidates the previous code. The same address can request another code after 60 seconds. The longer request budget is per address and client address, so one IP cannot lock the address out for everyone else.
       operationId: requestEmailOtp
       tags:
         - Email OTP
@@ -199,7 +199,7 @@ paths:
                 data:
                   status: 403
         '429':
-          description: Resend cooldown, or the per-IP or per-email request limit.
+          description: Resend cooldown for that address, the per-IP request limit, or the request limit for this address from this client address.
           content:
             application/json:
               schema:
@@ -210,7 +210,7 @@ paths:
                 data:
                   status: 429
         '500':
-          description: No signing secret, or the mailer reported that it could not send.
+          description: No signing secret. A mail failure still returns 200 and does not leave a usable code.
           content:
             application/json:
               schema:
@@ -222,7 +222,7 @@ paths:
       description: |
         Check a one-time code and, on success, return the same token envelope and refresh cookie as `POST /token`.
 
-        The code is compared in constant time and consumed with one conditional update, so a code works once. Five wrong guesses invalidate it. Invalid, expired, missing, and exhausted codes all return 401 `invalid_otp`.
+        The code is compared in constant time and consumed with one conditional update, so a code works once. Five wrong guesses invalidate that code for everyone. Invalid, expired, missing, and exhausted codes all return 401 `invalid_otp`. The verify budget is per address and client address, so one IP cannot lock the address out for a different client. Accounts that can `manage_options` are rejected with that same 401 unless `juanma_jwt_auth_pro_email_otp_user_allowed` returns true.
       operationId: verifyEmailOtp
       tags:
         - Email OTP
@@ -280,7 +280,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '429':
-          description: Too many verify attempts for this IP or email.
+          description: Too many verify attempts for this IP, or for this address from this client address.
           content:
             application/json:
               schema:

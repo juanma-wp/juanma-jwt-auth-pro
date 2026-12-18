@@ -68,16 +68,21 @@ Defaults:
 |--------|-------|--------|
 | Resend, per email | 1 | 60 seconds |
 | Code requests, per IP | 10 | 15 minutes |
-| Code requests, per email | 5 | 15 minutes |
+| Code requests, per email and client address | 5 | 15 minutes |
 | Verify, per IP | 20 | 15 minutes |
-| Verify, per email | 10 | 15 minutes |
+| Verify, per email and client address | 10 | 15 minutes |
 | Wrong guesses, per code | 5 | until the code is consumed or expires |
 
 Limits apply before the plugin looks the user up, so an unknown address is limited the same way as a real one. Expired and consumed rows older than a day are deleted on the next request or verify.
 
+The 15-minute request and verify budgets include the client address. One IP can use up its own budget for an address without stopping the account holder, or anyone else, from a different address. Two limits are still shared by every client, and that is the remaining denial-of-service trade-off:
+
+- The resend cooldown is one bucket per address. One client can delay the next email to that address by up to 60 seconds.
+- Five wrong guesses invalidate the live code for everyone. A code is single-use, so those guesses cannot be separated by client. The account holder can request a new code after the cooldown.
+
 ## Who can sign in
 
-Only an existing user with an email address. Return false from `juanma_jwt_auth_pro_email_otp_user_allowed` to restrict roles or individual accounts:
+Only an existing user with an email address. Accounts that can `manage_options`, including administrators, are excluded. A mailbox compromise then cannot skip `wp-login.php` protections such as two-factor authentication. Return true from `juanma_jwt_auth_pro_email_otp_user_allowed` to opt an administrator in, or return false to refuse any other account:
 
 ```php
 add_filter( 'juanma_jwt_auth_pro_email_otp_user_allowed', function ( $allowed, $user ) {
@@ -105,7 +110,7 @@ add_filter( 'juanma_jwt_auth_pro_send_otp', function ( $sent, $user, $code, $sub
 }, 10, 5 );
 ```
 
-If the sender returns false, the code just stored is invalidated and the response is `500 email_otp_undelivered`.
+If the sender returns false, the code just stored is invalidated and the response is still the generic `200`. The failure is written to the error log only when `WP_DEBUG` is on, and the log line does not include the code.
 
 ## wp-config.php
 

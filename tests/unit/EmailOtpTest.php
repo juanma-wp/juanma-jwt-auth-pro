@@ -80,7 +80,8 @@ class EmailOtpTest extends TestCase {
 	protected function tearDown(): void {
 		$GLOBALS['wpdb'] = new wpdb();
 		delete_option( 'jwt_auth_pro_settings' );
-		unset( $GLOBALS['jmjap_test_users'], $GLOBALS['jmjap_mail'], $GLOBALS['jmjap_mail_result'] );
+		unset( $GLOBALS['jmjap_test_users'], $GLOBALS['jmjap_mail'], $GLOBALS['jmjap_mail_result'], $GLOBALS['jmjap_user_caps'] );
+		unset( $_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_X_FORWARDED_FOR'], $_SERVER['HTTP_X_REAL_IP'], $_SERVER['HTTP_CLIENT_IP'] );
 		$filters = array(
 			'juanma_jwt_auth_pro_email_otp_enabled',
 			'juanma_jwt_auth_pro_email_otp_ttl',
@@ -278,7 +279,7 @@ class EmailOtpTest extends TestCase {
 	}
 
 	/**
-	 * The per-email window stops a mailbox from being mailed after the cooldown has elapsed.
+	 * One client cannot keep requesting the same address after its budget is spent.
 	 */
 	public function testPerEmailRequestLimit(): void {
 		add_filter(
@@ -296,6 +297,47 @@ class EmailOtpTest extends TestCase {
 		$this->assertInstanceOf( WP_Error::class, $blocked );
 		$this->assertSame( 'email_otp_rate_limited', $blocked->get_error_code() );
 		$this->assertCount( 2, $GLOBALS['jmjap_mail'] );
+	}
+
+	/**
+	 * Spending one client's address budget does not lock the address out for everyone else.
+	 */
+	public function testEmailBudgetIsPerClientAddress(): void {
+		add_filter(
+			'juanma_jwt_auth_pro_email_otp_request_email_limit',
+			static function () {
+				return 1;
+			}
+		);
+		add_filter(
+			'juanma_jwt_auth_pro_email_otp_verify_email_limit',
+			static function () {
+				return 1;
+			}
+		);
+
+		$this->set_client_ip( '8.8.8.8' );
+		$this->assertInstanceOf( WP_REST_Response::class, $this->otp->request_code( 'ada@example.com' ) );
+		$this->now += 61;
+		$same_client = $this->otp->request_code( 'ada@example.com' );
+		$this->assertInstanceOf( WP_Error::class, $same_client );
+		$this->assertSame( 'email_otp_rate_limited', $same_client->get_error_code() );
+
+		$this->set_client_ip( '1.1.1.1' );
+		$other_client = $this->otp->request_code( 'ada@example.com' );
+		$this->assertInstanceOf( WP_REST_Response::class, $other_client );
+
+		$first_verify = $this->otp->verify_code( 'ada@example.com', '000000' );
+		$this->assertInstanceOf( WP_Error::class, $first_verify );
+		$this->assertSame( 'invalid_otp', $first_verify->get_error_code() );
+		$second_verify = $this->otp->verify_code( 'ada@example.com', '000000' );
+		$this->assertInstanceOf( WP_Error::class, $second_verify );
+		$this->assertSame( 'email_otp_rate_limited', $second_verify->get_error_code() );
+
+		$this->set_client_ip( '8.8.4.4' );
+		$other_verify = $this->otp->verify_code( 'ada@example.com', '000000' );
+		$this->assertInstanceOf( WP_Error::class, $other_verify );
+		$this->assertSame( 'invalid_otp', $other_verify->get_error_code() );
 	}
 
 	/**
@@ -408,9 +450,12 @@ class EmailOtpTest extends TestCase {
 			}
 		);
 		$failed = $this->otp->request_code( 'ada@example.com' );
-		$this->assertInstanceOf( WP_Error::class, $failed );
-		$this->assertSame( 'email_otp_undelivered', $failed->get_error_code() );
-		$this->assertSame( 500, $failed->get_error_data()['status'] );
+		$plain  = $this->otp->request_code( 'nobody@example.com' );
+		$this->assertInstanceOf( WP_REST_Response::class, $failed );
+		$this->assertInstanceOf( WP_REST_Response::class, $plain );
+		$this->assertSame( 200, $failed->get_status() );
+		$this->assertSame( $plain->get_data(), $failed->get_data() );
+		$this->assertTrue( $failed->get_data()['data']['sent'] );
 		$this->assertNull( ( new JuanMa_JWT_Email_Otp_Sql_Store() )->find_active( 7 ) );
 	}
 
@@ -599,6 +644,13 @@ class EmailOtpTest extends TestCase {
 		$this->assertStringContainsString( 'Warning:', $html );
 		$this->assertStringContainsString( 'wp-admin', $html );
 
+		ob_start();
+		$admin->jwt_email_otp_enabled_field();
+		$otp_html = ob_get_clean();
+		$this->assertIsString( $otp_html );
+		$this->assertStringContainsString( 'manage options', $otp_html );
+		$this->assertStringContainsString( 'juanma_jwt_auth_pro_email_otp_user_allowed', $otp_html );
+
 		update_option(
 			'jwt_auth_pro_settings',
 			array(
@@ -607,6 +659,47 @@ class EmailOtpTest extends TestCase {
 			)
 		);
 		$this->assertSame( '', JuanMa_JWT_Email_Otp_Config::passwordless_gap_warning() );
+	}
+
+	/**
+	 * Administrators are excluded unless a filter opts them in.
+	 */
+	public function testAdministratorsAreExcludedUnlessTheFilterAllowsThem(): void {
+		$admin               = new stdClass();
+		$admin->ID           = 9;
+		$admin->user_login   = 'admin';
+		$admin->user_email   = 'admin@example.com';
+		$admin->display_name = 'Admin';
+		$admin->roles        = array( 'administrator' );
+		$GLOBALS['jmjap_test_users'][] = $admin;
+		$GLOBALS['jmjap_user_caps'][9] = array( 'manage_options' );
+
+		$this->assertFalse( JuanMa_JWT_Email_Otp_Config::user_allowed( $admin ) );
+		$this->assertTrue( JuanMa_JWT_Email_Otp_Config::user_allowed( $this->user ) );
+
+		$denied = $this->otp->request_code( 'admin@example.com' );
+		$this->assertInstanceOf( WP_REST_Response::class, $denied );
+		$this->assertTrue( $denied->get_data()['data']['sent'] );
+		$this->assertSame( array(), $GLOBALS['jmjap_mail'] );
+		$this->assertNull( ( new JuanMa_JWT_Email_Otp_Sql_Store() )->find_active( 9 ) );
+
+		add_filter(
+			'juanma_jwt_auth_pro_email_otp_user_allowed',
+			static function ( $allowed, $user ) {
+				unset( $allowed );
+				return isset( $user->ID ) && 9 === (int) $user->ID;
+			},
+			10,
+			2
+		);
+
+		$this->assertTrue( JuanMa_JWT_Email_Otp_Config::user_allowed( $admin ) );
+		$this->now += 61;
+		$allowed = $this->otp->request_code( 'admin@example.com' );
+		$this->assertInstanceOf( WP_REST_Response::class, $allowed );
+		$this->assertCount( 1, $GLOBALS['jmjap_mail'] );
+		$this->assertSame( 'admin@example.com', $GLOBALS['jmjap_mail'][0]['to'] );
+		$this->assertInstanceOf( WP_REST_Response::class, $this->otp->verify_code( 'admin@example.com', $this->last_code() ) );
 	}
 
 	/**
@@ -622,6 +715,16 @@ class EmailOtpTest extends TestCase {
 		$result = $this->otp->request_code( 'ada@example.com' );
 		$this->assertInstanceOf( WP_Error::class, $result );
 		$this->assertSame( 'email_otp_disabled', $result->get_error_code() );
+	}
+
+	/**
+	 * Point the IP resolver at a public address.
+	 *
+	 * @param string $ip Public IP.
+	 */
+	private function set_client_ip( string $ip ): void {
+		unset( $_SERVER['HTTP_X_FORWARDED_FOR'], $_SERVER['HTTP_X_REAL_IP'], $_SERVER['HTTP_CLIENT_IP'] );
+		$_SERVER['REMOTE_ADDR'] = $ip;
 	}
 
 	/**

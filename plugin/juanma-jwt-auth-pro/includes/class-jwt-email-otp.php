@@ -184,11 +184,8 @@ class JuanMa_JWT_Email_Otp {
 			if ( $id > 0 ) {
 				$this->store->invalidate_active( (int) $user->ID, $now );
 			}
-			return wp_auth_jwt_error_response(
-				'email_otp_undelivered',
-				'The sign-in code could not be sent',
-				500
-			);
+			$this->log_delivery_failure( (int) $user->ID );
+			return $this->sent_response();
 		}
 
 		return $this->sent_response();
@@ -302,9 +299,12 @@ class JuanMa_JWT_Email_Otp {
 	}
 
 	/**
-	 * IP, per-email, and resend limits for a code request.
+	 * IP, per-address-and-IP, and resend limits for a code request.
 	 *
-	 * Applied before the user lookup so an unknown address is limited too.
+	 * The address budget includes the client address, so one IP cannot spend
+	 * another client's budget for that mailbox. The resend cooldown stays one
+	 * bucket per address. Applied before the user lookup so an unknown address
+	 * is limited too.
 	 *
 	 * @param string $email_hash HMAC of the address.
 	 * @param int    $now        Unix time.
@@ -315,7 +315,7 @@ class JuanMa_JWT_Email_Otp {
 		if ( ! $this->limiter->allow( 'request|ip|' . $ip, JuanMa_JWT_Email_Otp_Config::request_ip_limit(), JuanMa_JWT_Email_Otp_Config::rate_window(), $now ) ) {
 			return $this->rate_limited();
 		}
-		if ( ! $this->limiter->allow( 'request|email|' . $email_hash, JuanMa_JWT_Email_Otp_Config::request_email_limit(), JuanMa_JWT_Email_Otp_Config::rate_window(), $now ) ) {
+		if ( ! $this->limiter->allow( 'request|email|' . $email_hash . '|' . $ip, JuanMa_JWT_Email_Otp_Config::request_email_limit(), JuanMa_JWT_Email_Otp_Config::rate_window(), $now ) ) {
 			return $this->rate_limited();
 		}
 		if ( ! $this->limiter->allow( 'cooldown|email|' . $email_hash, 1, JuanMa_JWT_Email_Otp_Config::resend_cooldown(), $now ) ) {
@@ -326,7 +326,7 @@ class JuanMa_JWT_Email_Otp {
 	}
 
 	/**
-	 * IP and per-email limits for a verify call.
+	 * IP and per-address-and-IP limits for a verify call.
 	 *
 	 * @param string $email_hash HMAC of the address.
 	 * @param int    $now        Unix time.
@@ -337,7 +337,7 @@ class JuanMa_JWT_Email_Otp {
 		if ( ! $this->limiter->allow( 'verify|ip|' . $ip, JuanMa_JWT_Email_Otp_Config::verify_ip_limit(), JuanMa_JWT_Email_Otp_Config::rate_window(), $now ) ) {
 			return $this->rate_limited();
 		}
-		if ( ! $this->limiter->allow( 'verify|email|' . $email_hash, JuanMa_JWT_Email_Otp_Config::verify_email_limit(), JuanMa_JWT_Email_Otp_Config::rate_window(), $now ) ) {
+		if ( ! $this->limiter->allow( 'verify|email|' . $email_hash . '|' . $ip, JuanMa_JWT_Email_Otp_Config::verify_email_limit(), JuanMa_JWT_Email_Otp_Config::rate_window(), $now ) ) {
 			return $this->rate_limited();
 		}
 
@@ -404,6 +404,22 @@ class JuanMa_JWT_Email_Otp {
 		}
 
 		return (bool) wp_mail( $user->user_email, $subject, $body );
+	}
+
+	/**
+	 * Record that a code could not be stored or sent.
+	 *
+	 * Only when WP_DEBUG is on. The message has the user id and never the code.
+	 *
+	 * @param int $user_id Account.
+	 */
+	private function log_delivery_failure( int $user_id ): void {
+		if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug only, and the code is not included.
+		error_log( 'JuanMa JWT Auth Pro: email sign-in code could not be sent for user ' . $user_id );
 	}
 
 	/**

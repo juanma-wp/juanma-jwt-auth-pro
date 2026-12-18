@@ -77,7 +77,7 @@ define( 'JMJAP_EMAIL_OTP_LENGTH', 6 );
 define( 'JMJAP_DISABLE_PASSWORD_LOGIN', false );
 ````
 
-Disabling password login does not change the WordPress login screen. It only changes `POST /jwt/v1/token`. If you do that while email codes and passkeys are both off, apps that use this plugin cannot sign in. The settings screen warns about that and still saves the choice. Details and the mail filters are in [Endpoints](/docs/endpoints/#email-otp) and [Hooks](/docs/hooks/).
+Disabling password login does not change the WordPress login screen. It only changes `POST /jwt/v1/token`. If you do that while email codes and passkeys are both off, apps that use this plugin cannot sign in. The settings screen warns about that and still saves the choice. Administrators are not eligible for email codes unless `juanma_jwt_auth_pro_email_otp_user_allowed` returns true. Details and the mail filters are in [Endpoints](/docs/endpoints/#email-otp) and [Hooks](/docs/hooks/).
 
 </section>
 

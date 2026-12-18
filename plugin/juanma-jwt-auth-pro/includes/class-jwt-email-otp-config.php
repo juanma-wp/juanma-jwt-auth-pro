@@ -167,7 +167,7 @@ class JuanMa_JWT_Email_Otp_Config {
 	}
 
 	/**
-	 * Code requests allowed per email in the rate window.
+	 * Code requests allowed for one email from one client address.
 	 *
 	 * @return int
 	 */
@@ -187,7 +187,7 @@ class JuanMa_JWT_Email_Otp_Config {
 	}
 
 	/**
-	 * Verify calls allowed per email in the rate window.
+	 * Verify calls allowed for one email from one client address.
 	 *
 	 * @return int
 	 */
@@ -199,8 +199,10 @@ class JuanMa_JWT_Email_Otp_Config {
 	/**
 	 * Whether this existing user may receive a code and sign in with one.
 	 *
-	 * The filter receives the candidate user. Return false to refuse a role
-	 * or an individual account. New accounts are never created.
+	 * Accounts that can manage options are excluded, so a mailbox compromise
+	 * cannot skip wp-login.php protections such as two-factor authentication.
+	 * The filter receives that decision and the user. Return true to allow an
+	 * administrator. New accounts are never created.
 	 *
 	 * @param mixed $user User from get_user_by(), or false.
 	 * @return bool
@@ -213,7 +215,27 @@ class JuanMa_JWT_Email_Otp_Config {
 			return false;
 		}
 
-		return (bool) apply_filters( 'juanma_jwt_auth_pro_email_otp_user_allowed', true, $user );
+		$allowed = ! self::can_manage_options( $user );
+		return (bool) apply_filters( 'juanma_jwt_auth_pro_email_otp_user_allowed', $allowed, $user );
+	}
+
+	/**
+	 * Whether the account can manage options.
+	 *
+	 * @param object $user Account.
+	 * @return bool
+	 */
+	private static function can_manage_options( $user ): bool {
+		$user_id = (int) $user->ID;
+		if ( function_exists( 'user_can' ) ) {
+			return user_can( $user_id, 'manage_options' );
+		}
+		if ( isset( $user->allcaps ) && is_array( $user->allcaps ) && ! empty( $user->allcaps['manage_options'] ) ) {
+			return true;
+		}
+
+		$roles = isset( $user->roles ) ? (array) $user->roles : array();
+		return in_array( 'administrator', $roles, true );
 	}
 
 	/**
