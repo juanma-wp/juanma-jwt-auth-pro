@@ -15,6 +15,8 @@ md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
 };
 const root = path.resolve(__dirname, '../..');
 const pages = require('./pages.json');
+const { docsPath, validatePages, assertTemplate, assertUniqueIds, sectionLinks, renderNav, assertDocsAnchors } = require('./nav.cjs');
+validatePages(pages);
 const args = process.argv.slice(2);
 const check = args.includes('--check');
 const target = args.find(arg => arg !== '--check');
@@ -49,17 +51,9 @@ function writeAsset(relative) {
     fs.copyFileSync(source, output);
   }
 }
-// The Previous/Next pager follows the documentation order declared in pages.json,
-// so the Markdown sources stay readable and the links cannot drift from the menu.
+// The sidebar and the Previous/Next pager both follow pages.json. Section
+// links follow the anchors on that page, so neither menu can drift from the article.
 const escape = md.utils.escapeHtml;
-const docsPath = slug => `docs/${slug === 'overview' ? '' : slug + '/'}`;
-const seen = new Set();
-for (const page of pages) {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(page.slug || '')) throw new Error(`Invalid documentation slug: ${page.slug}`);
-  if (seen.has(page.slug)) throw new Error(`Duplicate documentation page: ${page.slug}`);
-  if (typeof page.title !== 'string' || !page.title.trim()) throw new Error(`Missing documentation title: ${page.slug}`);
-  seen.add(page.slug);
-}
 function pager(index) {
   const link = (page, label, attributes) => page
     ? `<a${attributes} href="/${docsPath(page.slug)}"><small>${label}</small>${escape(page.title)}</a>`
@@ -69,9 +63,11 @@ function pager(index) {
 const indexed = [];
 pages.forEach((page, index) => {
   const template = fs.readFileSync(path.join(__dirname, 'templates', page.slug + '.html'), 'utf8');
-  if (template.split('{{CONTENT}}').length !== 2) throw new Error(`Invalid template: ${page.slug}`);
+  assertTemplate(template, page.slug);
   const content = fs.readFileSync(path.join(root, 'DOCS', page.slug + '.md'), 'utf8');
   if (content.includes('next-prev')) throw new Error(`Remove the hand-written pager from DOCS/${page.slug}.md; the build generates it`);
+  const rendered = md.render(content);
+  const sections = sectionLinks(rendered, page.slug);
   if (template.split('</head>').length !== 2) throw new Error(`Invalid template head: ${page.slug}`);
   // The page header states the plugin version the page was built with, and the structured data
   // carries it too, so a reader or an agent can tell whether the page applies to their install.
@@ -92,17 +88,25 @@ pages.forEach((page, index) => {
     .replace(about, () => about.slice(0, -1) + `, "softwareVersion": ${JSON.stringify(version)}}`)
     .replace('</head>', () => `<link rel="alternate" type="text/markdown" href="${markdown}">\n<link rel="stylesheet" href="/assets/page-actions.css">\n</head>`)
     .replace('</body>', () => '<script src="/assets/page-actions.js" defer></script>\n</body>')
-    .replace('{{CONTENT}}', () => actions + md.render(content) + pager(index));
+    .replace('{{NAV}}', () => renderNav(pages, page.slug, sections))
+    .replace('{{CONTENT}}', () => actions + rendered + pager(index));
+  assertUniqueIds(html, `/${docsPath(page.slug)}`);
   writePage(`${docsPath(page.slug)}index.html`, html);
   indexed.push({ url: `/${docsPath(page.slug)}`, title: page.title, kind: 'Docs', html });
 });
+const documents = indexed.map(({ url, html }) => ({ url, html }));
 const blog = renderBlog(md);
 for (const file of blog) {
   writePage(file.relative, file.html);
   if (file.post) indexed.push({ url: `/blog/${file.post.slug}/`, title: file.post.title, kind: 'Guide', category: file.post.category, html: file.html });
+  if (file.relative.endsWith('.html')) documents.push({ url: `/${file.relative.replace(/index\.html$/, '')}`, html: file.html });
 }
 const search = buildSearch(indexed);
-for (const file of search) writePage(file.relative, file.html);
+for (const file of search) {
+  writePage(file.relative, file.html);
+  if (file.relative.endsWith('.html')) documents.push({ url: `/${file.relative.replace(/index\.html$/, '')}`, html: file.html });
+}
+assertDocsAnchors(documents);
 const machine = buildLlms();
 for (const file of machine) writePage(file.relative, file.html);
 for (const name of ['page-actions.css', 'page-actions.js']) writePage(`assets/${name}`, fs.readFileSync(path.join(__dirname, 'assets', name), 'utf8'));

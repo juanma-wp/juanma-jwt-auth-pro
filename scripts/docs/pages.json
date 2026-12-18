@@ -1,15 +1,15 @@
 [
-  { "slug": "overview", "title": "Overview" },
-  { "slug": "try", "title": "Try it in WordPress Studio" },
-  { "slug": "quick-start", "title": "Quick start" },
-  { "slug": "agents", "title": "Use with an AI agent" },
-  { "slug": "endpoints", "title": "Endpoints" },
-  { "slug": "credentials", "title": "Credentials" },
-  { "slug": "errors", "title": "Errors" },
-  { "slug": "cookies", "title": "Cookies" },
-  { "slug": "refresh-tokens-and-rotation", "title": "Refresh tokens and rotation" },
-  { "slug": "sessions", "title": "Sessions" },
-  { "slug": "configuration", "title": "Settings and constants" },
-  { "slug": "cors", "title": "CORS" },
-  { "slug": "hooks", "title": "Hooks and filters" }
+  { "slug": "overview", "title": "Overview", "group": "Getting started" },
+  { "slug": "try", "title": "Try it in WordPress Studio", "group": "Getting started" },
+  { "slug": "quick-start", "title": "Quick start", "group": "Getting started" },
+  { "slug": "agents", "title": "Use with an AI agent", "group": "Getting started" },
+  { "slug": "endpoints", "title": "Endpoints", "group": "API reference" },
+  { "slug": "credentials", "title": "Credentials", "group": "API reference" },
+  { "slug": "errors", "title": "Errors", "group": "API reference" },
+  { "slug": "cookies", "title": "Cookies", "group": "Concepts" },
+  { "slug": "refresh-tokens-and-rotation", "title": "Refresh tokens and rotation", "group": "Concepts" },
+  { "slug": "sessions", "title": "Sessions", "group": "Concepts" },
+  { "slug": "configuration", "title": "Settings and constants", "group": "Configuration" },
+  { "slug": "cors", "title": "CORS", "group": "Configuration" },
+  { "slug": "hooks", "title": "Hooks and filters", "group": "Configuration" }
 ]

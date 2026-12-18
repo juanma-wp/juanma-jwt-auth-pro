@@ -7,6 +7,7 @@ This directory is the source of the public website documentation. Edit the Markd
 - [Overview](overview.md)
 - [Try it in WordPress Studio](try.md)
 - [Quick start](quick-start.md)
+- [Use with an AI agent](agents.md)
 - [Endpoints](endpoints.md)
 - [Credentials](credentials.md)
 - [Errors](errors.md)
@@ -76,9 +77,13 @@ npm run docs:build -- /absolute/path/to/site
 npm run docs:check -- /absolute/path/to/site
 ```
 
-The build writes the 12 `/docs/` pages, the articles in `blog/`, the `/blog/` index, the `/search/` page and its index and assets. It preserves their URLs, navigation, metadata and styling through the templates in `scripts/docs/templates/`. The home page is outside this build. The site must already contain its CSS, JavaScript and other assets. No command deploys the site.
+The build writes every `/docs/` page listed in `scripts/docs/pages.json`, the articles in `blog/`, the `/blog/` index, the `/search/` page and its index and assets. It preserves their URLs, metadata and styling through the templates in `scripts/docs/templates/`. The home page is outside this build. The site must already contain its CSS, JavaScript and other assets. No command deploys the site.
 
-The page list is explicit in `scripts/docs/pages.json`: only those documentation pages are published, in that order and under those titles. That order generates the Previous/Next pager at the end of every documentation page, so the Markdown sources carry no navigation markup and the build rejects a hand-written one. Keep the order in step with the documentation menu in the templates. Blog articles are discovered automatically. Templates contain layout and metadata; article prose belongs only in Markdown. Update templates when changing page titles, descriptions or navigation.
+The page list is explicit in `scripts/docs/pages.json`: only those documentation pages are published, in that order and under those titles. Each page has a `group`. That order generates the Previous/Next pager, and the groups generate the sidebar on every documentation page, followed by a link to the guides. The Markdown sources carry no navigation markup. The build rejects a hand-written pager and a hardcoded sidebar in a template.
+
+The sidebar's sub-links are the current page's own sections, in order. Each `<section>` contains one `##` heading. The fragment is that heading's id, or the `<a id="..."></a>` immediately before it, and the link text is the heading. A section with no id, or a repeated id, fails the build. Adding a section, or adding a page to `pages.json` with its group, updates every sidebar on the next build. Keep existing ids stable. An internal link to a `/docs/` fragment that is not on the target page fails the build as well.
+
+Blog articles are discovered automatically. Templates contain layout and metadata; article prose belongs only in Markdown. Update a template when changing that page's title, description or lead. The sidebar title comes from `pages.json`.
 
 Markdown supports inline HTML for existing styled tables and callouts. Code examples use fenced `jwt-example` blocks with JSON metadata (`id` and `title`) to preserve copy buttons and anchors. Keep existing IDs stable. Never import untrusted HTML.
 
@@ -98,7 +103,7 @@ The job clones the latest hosted source before editing; it preserves home, asset
 
 To activate after merging this workflow, configure the GitHub Actions secret `SPACEFAST_TOKEN` with a Spacefast API key scoped to `spc_6bd95a54cd6b49ac88300e9cc9e21598`, permissions `spaces:read` and `spaces:write`. Configure expiry and rotation for that credential. Do not commit the key. A preview-only deploy token does not provide source-write access. The workflow fails clearly if the secret is missing, the branch is not main or Spacefast build settings have changed.
 
-Rendered `/docs/`, `/blog/` and `/search/` pages are synchronized, together with `assets/search-index.json`, `assets/search.css` and `assets/search.js`. New documentation pages also need a template and an entry in `scripts/docs/pages.json` at the right position; maintain navigation and the site sitemap separately. Removing a page from the list does not delete its old public URL automatically.
+Rendered `/docs/`, `/blog/` and `/search/` pages are synchronized, together with `assets/search-index.json`, `assets/search.css` and `assets/search.js`. New documentation pages need a template and an entry in `scripts/docs/pages.json` in the right group; the sidebar is generated from that list. The site sitemap is maintained separately. Removing a page from the list does not delete its old public URL automatically.
 
 The GitHub secret is configured. Publication runs when this workflow is integrated into main; verify its first run and the live site.
 
