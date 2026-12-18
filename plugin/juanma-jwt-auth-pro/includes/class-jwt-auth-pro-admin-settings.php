@@ -214,6 +214,38 @@ class JuanMa_JWT_Auth_Pro_Admin_Settings extends BaseAdminSettings {
 			'jwt_settings'
 		);
 
+		add_settings_field(
+			'jwt_email_otp_enabled',
+			__( 'Email sign-in code', 'juanma-jwt-auth-pro' ),
+			array( $this, 'jwt_email_otp_enabled_field' ),
+			'juanma-jwt-auth-pro-settings',
+			'jwt_settings'
+		);
+
+		add_settings_field(
+			'jwt_email_otp_ttl',
+			__( 'Email code lifetime (seconds)', 'juanma-jwt-auth-pro' ),
+			array( $this, 'jwt_email_otp_ttl_field' ),
+			'juanma-jwt-auth-pro-settings',
+			'jwt_settings'
+		);
+
+		add_settings_field(
+			'jwt_email_otp_length',
+			__( 'Email code length', 'juanma-jwt-auth-pro' ),
+			array( $this, 'jwt_email_otp_length_field' ),
+			'juanma-jwt-auth-pro-settings',
+			'jwt_settings'
+		);
+
+		add_settings_field(
+			'jwt_disable_password_login',
+			__( 'Password sign-in', 'juanma-jwt-auth-pro' ),
+			array( $this, 'jwt_disable_password_login_field' ),
+			'juanma-jwt-auth-pro-settings',
+			'jwt_settings'
+		);
+
 		// Use parent class for General Settings (no duplication!).
 		$this->registerGeneralSettings( 'juanma-jwt-auth-pro-general' );
 
@@ -555,6 +587,93 @@ class JuanMa_JWT_Auth_Pro_Admin_Settings extends BaseAdminSettings {
 	}
 
 	/**
+	 * Enable or disable email one-time-code sign-in.
+	 */
+	public function jwt_email_otp_enabled_field(): void {
+		$settings = get_option( self::OPTION_JWT_SETTINGS, array() );
+		$enabled  = is_array( $settings ) && ! empty( $settings['email_otp_enabled'] );
+		$locked   = defined( 'JMJAP_EMAIL_OTP' );
+
+		if ( $locked ) {
+			echo '<input type="checkbox" id="jwt_email_otp_enabled" ' . checked( $enabled, true, false ) . ' disabled="disabled" /> ';
+			echo '<p class="description">' . esc_html__( 'JMJAP_EMAIL_OTP in wp-config.php overrides this checkbox.', 'juanma-jwt-auth-pro' ) . '</p>';
+		} else {
+			echo '<input type="hidden" name="' . esc_attr( self::OPTION_JWT_SETTINGS ) . '[email_otp_enabled]" value="0" />';
+			echo '<label><input type="checkbox" id="jwt_email_otp_enabled" name="' . esc_attr( self::OPTION_JWT_SETTINGS ) . '[email_otp_enabled]" value="1" ' . checked( $enabled, true, false ) . ' /> ';
+			echo esc_html__( 'Allow sign-in with an email code', 'juanma-jwt-auth-pro' ) . '</label>';
+			echo '<p class="description">' . esc_html__( 'Off by default. When enabled, an existing user can request a one-time code and receive the same JWT tokens as a password login. New accounts are not created.', 'juanma-jwt-auth-pro' ) . '</p>';
+		}
+
+		echo '<p class="description">' . esc_html__( 'Accounts that can manage options, including administrators, cannot use email sign-in unless the juanma_jwt_auth_pro_email_otp_user_allowed filter returns true for them. A mailbox compromise then cannot skip wp-login.php protections such as two-factor authentication.', 'juanma-jwt-auth-pro' ) . '</p>';
+	}
+
+	/**
+	 * Email code lifetime in seconds.
+	 */
+	public function jwt_email_otp_ttl_field(): void {
+		$settings = get_option( self::OPTION_JWT_SETTINGS, array() );
+		$seconds  = is_array( $settings ) && isset( $settings['email_otp_ttl'] ) ? (int) $settings['email_otp_ttl'] : 600;
+		$locked   = defined( 'JMJAP_EMAIL_OTP_TTL' );
+
+		if ( $locked ) {
+			echo '<input type="number" id="jwt_email_otp_ttl" value="' . esc_attr( (string) (int) JMJAP_EMAIL_OTP_TTL ) . '" readonly="readonly" />';
+			echo '<p class="description">' . esc_html__( 'JMJAP_EMAIL_OTP_TTL in wp-config.php overrides this field. The value is seconds, from 60 to 900.', 'juanma-jwt-auth-pro' ) . '</p>';
+			return;
+		}
+
+		echo '<input type="number" id="jwt_email_otp_ttl" name="' . esc_attr( self::OPTION_JWT_SETTINGS ) . '[email_otp_ttl]" value="' . esc_attr( (string) $seconds ) . '" min="60" max="900" />';
+		echo '<p class="description">' . esc_html__( 'How long a sign-in code stays valid, in seconds. Default: 600 (10 minutes). Range: 60–900 (1–15 minutes).', 'juanma-jwt-auth-pro' ) . '</p>';
+	}
+
+	/**
+	 * Email code length, 6 or 8 digits.
+	 */
+	public function jwt_email_otp_length_field(): void {
+		$settings = get_option( self::OPTION_JWT_SETTINGS, array() );
+		$length   = is_array( $settings ) && isset( $settings['email_otp_length'] ) ? (int) $settings['email_otp_length'] : 6;
+		if ( 8 !== $length ) {
+			$length = 6;
+		}
+		$locked = defined( 'JMJAP_EMAIL_OTP_LENGTH' );
+
+		if ( $locked ) {
+			echo '<input type="number" id="jwt_email_otp_length" value="' . esc_attr( (string) (int) JMJAP_EMAIL_OTP_LENGTH ) . '" readonly="readonly" />';
+			echo '<p class="description">' . esc_html__( 'JMJAP_EMAIL_OTP_LENGTH in wp-config.php overrides this field. Use 6 or 8.', 'juanma-jwt-auth-pro' ) . '</p>';
+			return;
+		}
+
+		echo '<select id="jwt_email_otp_length" name="' . esc_attr( self::OPTION_JWT_SETTINGS ) . '[email_otp_length]">';
+		echo '<option value="6" ' . selected( $length, 6, false ) . '>6</option>';
+		echo '<option value="8" ' . selected( $length, 8, false ) . '>8</option>';
+		echo '</select>';
+		echo '<p class="description">' . esc_html__( 'Digits in each sign-in code. Default: 6.', 'juanma-jwt-auth-pro' ) . '</p>';
+	}
+
+	/**
+	 * Disable password login on POST /jwt/v1/token.
+	 */
+	public function jwt_disable_password_login_field(): void {
+		$settings = get_option( self::OPTION_JWT_SETTINGS, array() );
+		$disabled = is_array( $settings ) && ! empty( $settings['disable_password_login'] );
+		$locked   = defined( 'JMJAP_DISABLE_PASSWORD_LOGIN' );
+
+		if ( $locked ) {
+			echo '<input type="checkbox" id="jwt_disable_password_login" ' . checked( $disabled, true, false ) . ' disabled="disabled" /> ';
+			echo '<p class="description">' . esc_html__( 'JMJAP_DISABLE_PASSWORD_LOGIN in wp-config.php overrides this checkbox.', 'juanma-jwt-auth-pro' ) . '</p>';
+		} else {
+			echo '<input type="hidden" name="' . esc_attr( self::OPTION_JWT_SETTINGS ) . '[disable_password_login]" value="0" />';
+			echo '<label><input type="checkbox" id="jwt_disable_password_login" name="' . esc_attr( self::OPTION_JWT_SETTINGS ) . '[disable_password_login]" value="1" ' . checked( $disabled, true, false ) . ' /> ';
+			echo esc_html__( 'Disable password sign-in on the JWT token endpoint', 'juanma-jwt-auth-pro' ) . '</label>';
+			echo '<p class="description">' . esc_html__( 'Off by default. When on, POST /jwt/v1/token rejects passwords. Passkeys, email codes, refresh, and session management keep working. The WordPress login screen (wp-login.php) is not affected, so this does not lock you out of wp-admin.', 'juanma-jwt-auth-pro' ) . '</p>';
+		}
+
+		$warning = \JuanMa_JWT_Email_Otp_Config::passwordless_gap_warning();
+		if ( '' !== $warning ) {
+			echo '<p class="description"><strong>' . esc_html__( 'Warning:', 'juanma-jwt-auth-pro' ) . '</strong> ' . esc_html( $warning ) . '</p>';
+		}
+	}
+
+	/**
 	 * Sanitization callbacks.
 	 */
 	/**
@@ -644,7 +763,62 @@ class JuanMa_JWT_Auth_Pro_Admin_Settings extends BaseAdminSettings {
 			$sanitized['passkey_origins'] = implode( "\n", $origins );
 		}
 
+		if ( array_key_exists( 'email_otp_enabled', $input ) && ! defined( 'JMJAP_EMAIL_OTP' ) ) {
+			$sanitized['email_otp_enabled'] = empty( $input['email_otp_enabled'] ) ? 0 : 1;
+		}
+
+		if ( array_key_exists( 'email_otp_ttl', $input ) && ! defined( 'JMJAP_EMAIL_OTP_TTL' ) ) {
+			$ttl = (int) $input['email_otp_ttl'];
+			if ( $ttl < 60 ) {
+				$ttl = 60;
+			}
+			if ( $ttl > 900 ) {
+				$ttl = 900;
+			}
+			$sanitized['email_otp_ttl'] = $ttl;
+		}
+
+		if ( array_key_exists( 'email_otp_length', $input ) && ! defined( 'JMJAP_EMAIL_OTP_LENGTH' ) ) {
+			$sanitized['email_otp_length'] = 8 === (int) $input['email_otp_length'] ? 8 : 6;
+		}
+
+		if ( array_key_exists( 'disable_password_login', $input ) && ! defined( 'JMJAP_DISABLE_PASSWORD_LOGIN' ) ) {
+			$sanitized['disable_password_login'] = empty( $input['disable_password_login'] ) ? 0 : 1;
+			if ( 1 === (int) $sanitized['disable_password_login'] && ! self::passwordless_sign_in_will_be_on( $sanitized ) ) {
+				add_settings_error(
+					self::OPTION_JWT_SETTINGS,
+					'disable_password_login',
+					__( 'Password sign-in on /jwt/v1/token will be rejected, and neither email codes nor passkeys are enabled. Apps that use this plugin will not be able to sign in. The WordPress login screen is unchanged.', 'juanma-jwt-auth-pro' ),
+					'warning'
+				);
+			}
+		}
+
 		return $sanitized;
+	}
+
+	/**
+	 * Whether the values about to be saved leave a passwordless JWT sign-in on.
+	 *
+	 * A wp-config constant wins, including when this form does not submit that checkbox.
+	 *
+	 * @param array<string, mixed> $sanitized Settings after this save.
+	 * @return bool
+	 */
+	private static function passwordless_sign_in_will_be_on( array $sanitized ): bool {
+		if ( defined( 'JMJAP_EMAIL_OTP' ) ) {
+			$otp = \JuanMa_JWT_Email_Otp_Config::enabled();
+		} else {
+			$otp = ! empty( $sanitized['email_otp_enabled'] );
+		}
+
+		if ( defined( 'JMJAP_PASSKEYS' ) ) {
+			$passkeys = \JuanMa_JWT_Passkey_Config::enabled();
+		} else {
+			$passkeys = ! empty( $sanitized['passkeys_enabled'] );
+		}
+
+		return $otp || $passkeys;
 	}
 
 	/**
@@ -659,13 +833,17 @@ class JuanMa_JWT_Auth_Pro_Admin_Settings extends BaseAdminSettings {
 		return get_option(
 			self::OPTION_JWT_SETTINGS,
 			array(
-				'secret_key'           => '',
-				'access_token_expiry'  => 3600,
-				'refresh_token_expiry' => 2592000,
-				'passkeys_enabled'     => 0,
-				'passkey_rp_id'        => '',
-				'passkey_rp_name'      => '',
-				'passkey_origins'      => '',
+				'secret_key'             => '',
+				'access_token_expiry'    => 3600,
+				'refresh_token_expiry'   => 2592000,
+				'passkeys_enabled'       => 0,
+				'passkey_rp_id'          => '',
+				'passkey_rp_name'        => '',
+				'passkey_origins'        => '',
+				'email_otp_enabled'      => 0,
+				'email_otp_ttl'          => 600,
+				'email_otp_length'       => 6,
+				'disable_password_login' => 0,
 			)
 		);
 	}

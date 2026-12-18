@@ -24,7 +24,19 @@ Match on `code`, not on `message`. `data.status` repeats the HTTP status. `POST 
 
 ## POST /token
 
-<div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Status</th><th scope="col">Code</th><th scope="col">Message</th><th scope="col">Cause</th></tr></thead><tbody><tr><td>400</td><td><code>rest_missing_callback_param</code></td><td>from WordPress</td><td><code>username</code> or <code>password</code> left out.</td></tr><tr><td>400</td><td><code>missing_credentials</code></td><td>Username and password are required</td><td>Either field is an empty string.</td></tr><tr><td>403</td><td><code>invalid_credentials</code></td><td>Invalid username or password</td><td>Wrong credentials, or an application password. See <a href="/docs/credentials/">Credentials</a>.</td></tr></tbody></table></div>
+<div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Status</th><th scope="col">Code</th><th scope="col">Message</th><th scope="col">Cause</th></tr></thead><tbody><tr><td>400</td><td><code>rest_missing_callback_param</code></td><td>from WordPress</td><td><code>username</code> or <code>password</code> left out.</td></tr><tr><td>400</td><td><code>missing_credentials</code></td><td>Username and password are required</td><td>Either field is an empty string.</td></tr><tr><td>403</td><td><code>invalid_credentials</code></td><td>Invalid username or password</td><td>Wrong credentials, or an application password. See <a href="/docs/credentials/">Credentials</a>.</td></tr><tr><td>403</td><td><code>password_login_disabled</code></td><td>Password sign-in is disabled. Sign in with an email code or a passkey.</td><td>Password login on this route is turned off. The password is not checked. See <a href="/docs/endpoints/#email-otp">Email sign-in codes</a>.</td></tr></tbody></table></div>
+
+</section>
+
+<section>
+
+<a id="otp"></a>
+
+## POST /otp/request and POST /otp/verify
+
+<div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Status</th><th scope="col">Code</th><th scope="col">Message</th><th scope="col">Cause</th></tr></thead><tbody><tr><td>400</td><td><code>invalid_email</code></td><td>A valid email address is required</td><td>The address is missing or not a single email. Returned by both routes.</td></tr><tr><td>400</td><td><code>rest_missing_callback_param</code></td><td>from WordPress</td><td><code>email</code> left out of a request, or <code>email</code> or <code>code</code> left out of a verify.</td></tr><tr><td>401</td><td><code>invalid_otp</code></td><td>That code is invalid or has expired</td><td>Verify only. The code is wrong, expired, missing, already used, or used up after five failures. Unknown and disallowed addresses get this same body.</td></tr><tr><td>403</td><td><code>email_otp_disabled</code></td><td>Email sign-in is disabled</td><td>The feature is off. Returned for every address.</td></tr><tr><td>429</td><td><code>email_otp_rate_limited</code></td><td>Too many email sign-in attempts. Try again later.</td><td>The 60-second resend cooldown for that address, the per-IP limit, or the limit for that address from this client address.</td></tr><tr><td>500</td><td><code>email_otp_not_configured</code></td><td>Email sign-in is not configured</td><td>No signing secret, so a code cannot be stored. A mail failure is still <code>200</code> and does not leave a usable code.</td></tr></tbody></table></div>
+
+A request that is accepted answers `200` with `data.sent` true. That body does not mean the address has an account, and it is the same body when the mailer fails.
 
 </section>
 

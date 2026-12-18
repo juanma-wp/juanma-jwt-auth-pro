@@ -66,6 +66,18 @@ foreach ( $jmjap_passkey_tables as $jmjap_passkey_table ) {
 }
 
 delete_option( 'jmjap_passkeys_schema' );
+delete_option( 'jmjap_email_otp_schema' );
+
+$jmjap_email_otp_tables = array(
+	$wpdb->prefix . 'jmjap_email_otps',
+	$wpdb->prefix . 'jmjap_email_otp_limits',
+);
+foreach ( $jmjap_email_otp_tables as $jmjap_email_otp_table ) {
+	if ( preg_match( '/^[a-zA-Z0-9_]+$/', $jmjap_email_otp_table ) ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.NotPrepared
+		$wpdb->query( 'DROP TABLE IF EXISTS `' . esc_sql( $jmjap_email_otp_table ) . '`' );
+	}
+}
 
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 $wpdb->delete(
@@ -83,7 +95,9 @@ if ( is_multisite() ) {
 	delete_site_option( 'jwt_auth_pro_general_settings' );
 	delete_site_option( 'jwt_auth_cookie_config' );
 	delete_site_option( 'jmjap_passkeys_schema' );
+	delete_site_option( 'jmjap_email_otp_schema' );
 }
 
 // Note: Constants defined in wp-config.php cannot be removed programmatically.
-// Users must manually remove: JMJAP_SECRET, JMJAP_ACCESS_TTL, JMJAP_REFRESH_TTL.
+// Users must manually remove: JMJAP_SECRET, JMJAP_ACCESS_TTL, JMJAP_REFRESH_TTL,
+// JMJAP_EMAIL_OTP, JMJAP_EMAIL_OTP_TTL, JMJAP_EMAIL_OTP_LENGTH, JMJAP_DISABLE_PASSWORD_LOGIN.
