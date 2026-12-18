@@ -14,7 +14,7 @@ BASE_URL="https://example.com"
 
 For authenticated requests, copy `data.access_token` from the login response into `ACCESS_TOKEN`. The login command saves the refresh cookie in `cookies.txt`; keep that file private and delete it when finished. The examples change or revoke sessions, so use a test account. See [Quick start](/docs/quick-start/) for setup.
 
-<div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Route</th><th scope="col">What it does</th></tr></thead><tbody><tr><td><span class="verb post">POST</span><code class="path"><a href="#token">/token</a></code></td><td>Log in with a username or email and the account’s normal password.</td></tr><tr><td><span class="verb post">POST</span><code class="path"><a href="#passkeys">/passkeys/login/verify</a></code></td><td>Log in with a passkey and receive the same tokens as <code>/token</code>.</td></tr><tr><td><span class="verb post">POST</span><code class="path"><a href="#refresh">/refresh</a></code></td><td>Exchange the refresh-token cookie for a new access token.</td></tr><tr><td><span class="verb">GET</span><code class="path"><a href="#verify">/verify</a></code></td><td>Validate the bearer token and return the current user.</td></tr><tr><td><span class="verb post">POST</span><code class="path"><a href="#logout">/logout</a></code></td><td>Revoke the refresh token and delete the cookie.</td></tr><tr><td><span class="verb">GET</span><code class="path"><a href="#sessions-list">/sessions</a></code></td><td>List active sessions.</td></tr><tr><td><span class="verb del">DELETE</span><code class="path"><a href="#sessions-revoke-all">/sessions</a></code></td><td>Revoke all of a user’s sessions.</td></tr><tr><td><span class="verb del">DELETE</span><code class="path"><a href="#sessions-revoke-one">/sessions/&lt;id&gt;</a></code></td><td>Revoke one session.</td></tr></tbody></table></div>
+<div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Route</th><th scope="col">What it does</th></tr></thead><tbody><tr><td><span class="verb post">POST</span><code class="path"><a href="#token">/token</a></code></td><td>Log in with a username or email and the account’s normal password.</td></tr><tr><td><span class="verb post">POST</span><code class="path"><a href="#passkeys">/passkeys/login/verify</a></code></td><td>Log in with a passkey and receive the same tokens as <code>/token</code>.</td></tr><tr><td><span class="verb post">POST</span><code class="path"><a href="#email-otp">/otp/request</a></code></td><td>Ask for an email sign-in code. Unknown addresses get the same response.</td></tr><tr><td><span class="verb post">POST</span><code class="path"><a href="#email-otp">/otp/verify</a></code></td><td>Log in with that code and receive the same tokens as <code>/token</code>.</td></tr><tr><td><span class="verb post">POST</span><code class="path"><a href="#refresh">/refresh</a></code></td><td>Exchange the refresh-token cookie for a new access token.</td></tr><tr><td><span class="verb">GET</span><code class="path"><a href="#verify">/verify</a></code></td><td>Validate the bearer token and return the current user.</td></tr><tr><td><span class="verb post">POST</span><code class="path"><a href="#logout">/logout</a></code></td><td>Revoke the refresh token and delete the cookie.</td></tr><tr><td><span class="verb">GET</span><code class="path"><a href="#sessions-list">/sessions</a></code></td><td>List active sessions.</td></tr><tr><td><span class="verb del">DELETE</span><code class="path"><a href="#sessions-revoke-all">/sessions</a></code></td><td>Revoke all of a user’s sessions.</td></tr><tr><td><span class="verb del">DELETE</span><code class="path"><a href="#sessions-revoke-one">/sessions/&lt;id&gt;</a></code></td><td>Revoke one session.</td></tr></tbody></table></div>
 
 </section>
 
@@ -121,7 +121,7 @@ The response sets `wp_jwt_refresh_token`, HTTP-only, with the expiry set to now 
 
 ### Errors
 
-<div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Status</th><th scope="col">Code</th><th scope="col">When</th></tr></thead><tbody><tr><td>400</td><td><code>rest_missing_callback_param</code></td><td><code>username</code> or <code>password</code> left out (a WordPress core error).</td></tr><tr><td>400</td><td><code>missing_credentials</code></td><td><code>username</code> or <code>password</code> sent as an empty string.</td></tr><tr><td>403</td><td><code>invalid_credentials</code></td><td>Wrong username, email or password, and also an application password.</td></tr></tbody></table></div>
+<div class="tbl-wrap"><table class="tbl "><thead><tr><th scope="col">Status</th><th scope="col">Code</th><th scope="col">When</th></tr></thead><tbody><tr><td>400</td><td><code>rest_missing_callback_param</code></td><td><code>username</code> or <code>password</code> left out (a WordPress core error).</td></tr><tr><td>400</td><td><code>missing_credentials</code></td><td><code>username</code> or <code>password</code> sent as an empty string.</td></tr><tr><td>403</td><td><code>invalid_credentials</code></td><td>Wrong username, email or password, and also an application password.</td></tr><tr><td>403</td><td><code>password_login_disabled</code></td><td>Password sign-in is turned off. The password is not checked. Email codes, passkeys, refresh, and sessions still work. See <a href="#email-otp">Email sign-in codes</a>.</td></tr></tbody></table></div>
 
 <p class="src"><span>Source</span> <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-auth-jwt.php#L177-L240">issue_token()</a>, <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-auth-jwt.php#L146-L175">generate_access_token()</a>, <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-auth-jwt.php#L80-L100">route args</a></p>
 
@@ -418,6 +418,38 @@ curl -i -X DELETE "$BASE_URL/wp-json/jwt/v1/sessions/144" \
 Revoking **one** session does not end an access token that was already issued: it stays valid until it expires. Checked with curl: a token still passed `/verify` after its single session was revoked. Revoking **every** session is different since 1.4.0: it invalidates the user’s access tokens issued before then, and they return `401 token_revoked`.
 
 <p class="src"><span>Source</span> <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-jwt-sessions.php#L45-L73">class-jwt-sessions.php</a>, <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-jwt-sessions.php#L187-L213">rest_list()</a>, <a href="https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/1.4.0/plugin/juanma-jwt-auth-pro/includes/class-jwt-session-policy.php#L20-L66">class-jwt-session-policy.php</a></p>
+
+</section>
+
+<section>
+
+<a id="email-otp"></a>
+
+## Email sign-in codes
+
+Email codes are off until **Settings → JuanMa JWT Auth Pro** enables them, or `JMJAP_EMAIL_OTP` is set in `wp-config.php`. The constant wins over the checkbox. A successful `POST /otp/verify` returns the same envelope and refresh cookie as `POST /token`. The plugin does not create accounts.
+
+`POST /otp/request` takes `email`. A well-formed address gets `200` with `data.sent` set to `true` whether or not that address belongs to an allowed user, and also when the mailer fails. A code is emailed only when the address is allowed, and a failed send does not leave a usable code. A malformed address is `400 invalid_email`. Another request for the same address within 60 seconds is `429 email_otp_rate_limited`. The longer request and verify budgets are counted per address and client address, so one IP cannot lock that address out for a person connecting from somewhere else. The 60-second cooldown is still one bucket per address: one client can delay the next email by up to a minute. Five wrong guesses still invalidate the live code for everyone, because a code works once.
+
+Accounts that can manage options, including administrators, are not allowed unless `juanma_jwt_auth_pro_email_otp_user_allowed` returns true. That keeps a mailbox compromise from skipping `wp-login.php` protections such as two-factor authentication.
+
+`POST /otp/verify` takes `email` and `code`. The code is 6 digits by default (or 8) and lasts 10 minutes by default (1–15 minutes). It works once. Five wrong guesses invalidate it. A wrong, expired, missing, already used, or exhausted code is the same `401 invalid_otp`. An administrator who has not been opted in gets that same 401.
+
+`JMJAP_DISABLE_PASSWORD_LOGIN`, or the matching checkbox, makes `POST /token` return `403 password_login_disabled` without reading the password. Passkeys, email codes, refresh, and session routes stay available. The WordPress login screen is not affected. The settings screen warns when password login is off and neither email codes nor passkeys are on, because an app would then have no way to sign in.
+
+The repository guide [Email one-time codes](https://github.com/juanma-wp/juanma-jwt-auth-pro/blob/main/developer-docs/email-otp.md) has a minimal `fetch` client and the mail filters.
+
+````jwt-example {"id":"ep-otp-req","title":"Request a code"}
+curl -s -X POST "$BASE_URL/wp-json/jwt/v1/otp/request" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"demo@example.com"}'
+````
+
+````jwt-example {"id":"ep-otp-verify","title":"Exchange the code"}
+curl -i -c cookies.txt -X POST "$BASE_URL/wp-json/jwt/v1/otp/verify" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"demo@example.com","code":"048215"}'
+````
 
 </section>
 

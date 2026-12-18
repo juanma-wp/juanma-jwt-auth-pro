@@ -8,6 +8,8 @@
 
 Since 1.3.1, a WordPress **application password** is rejected at this endpoint with `403 invalid_credentials`, the same response as a wrong password. The plugin does this for the login call only: it turns off WordPress’s application-password check while it verifies the credentials, and refuses the login if an application password still authenticated.
 
+When password sign-in is disabled, the endpoint returns `403 password_login_disabled` and does not check the password at all. That switch is off unless `JMJAP_DISABLE_PASSWORD_LOGIN` or the settings checkbox turns it on. Email codes, passkeys, refresh, and sessions are separate routes and keep working. See [Email sign-in codes](/docs/endpoints/#email-otp).
+
 </section>
 
 <section>

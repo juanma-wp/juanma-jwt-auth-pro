@@ -14,7 +14,7 @@ Open the preconfigured [WordPress Studio demo](/docs/try/). It creates a local W
 
 ## The token flow
 
-A front end or app signs a user in with their WordPress username and password, then calls the REST API with a short-lived access token. When that token expires, a refresh token kept in an HTTP-only cookie gets a new one. All routes live under `/wp-json/jwt/v1`.
+A front end or app signs a user in with their WordPress username and password, a passkey, or an email one-time code, then calls the REST API with a short-lived access token. When that token expires, a refresh token kept in an HTTP-only cookie gets a new one. All routes live under `/wp-json/jwt/v1`. Email codes and the option to disable password login on `POST /token` are off until you turn them on.
 
 1.  **Log in.** `POST /jwt/v1/token` returns an access token in the response body and sets the refresh-token cookie. [Reference](/docs/endpoints/#token)
 2.  **Call the REST API.** Send the access token in the `Authorization: Bearer` header. `GET /jwt/v1/verify` returns the current user. [Reference](/docs/endpoints/#verify)

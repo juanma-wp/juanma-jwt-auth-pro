@@ -920,3 +920,81 @@ if ( ! class_exists( 'WP_REST_Request' ) ) {
 	}
 }
 
+if ( ! function_exists( 'is_email' ) ) {
+	/**
+	 * @param string $email Email.
+	 * @return string|false
+	 */
+	function is_email( $email ) {
+		$valid = sanitize_email( (string) $email );
+		return '' === $valid ? false : $valid;
+	}
+}
+
+if ( ! function_exists( 'wp_mail' ) ) {
+	/**
+	 * Record outgoing mail. $GLOBALS['jmjap_mail_result'] overrides the return value.
+	 *
+	 * @param string $to      Recipient.
+	 * @param string $subject Subject.
+	 * @param string $message Body.
+	 * @return bool
+	 */
+	function wp_mail( $to, $subject, $message ) {
+		if ( ! isset( $GLOBALS['jmjap_mail'] ) || ! is_array( $GLOBALS['jmjap_mail'] ) ) {
+			$GLOBALS['jmjap_mail'] = array();
+		}
+		$GLOBALS['jmjap_mail'][] = array(
+			'to'      => (string) $to,
+			'subject' => (string) $subject,
+			'message' => (string) $message,
+		);
+		if ( array_key_exists( 'jmjap_mail_result', $GLOBALS ) ) {
+			return (bool) $GLOBALS['jmjap_mail_result'];
+		}
+		return true;
+	}
+}
+
+if ( ! function_exists( 'get_bloginfo' ) ) {
+	/**
+	 * @param string $show Field.
+	 * @return string
+	 */
+	function get_bloginfo( $show = '' ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
+		return isset( $GLOBALS['jmjap_test_blogname'] ) ? (string) $GLOBALS['jmjap_test_blogname'] : 'Example';
+	}
+}
+
+if ( ! function_exists( 'checked' ) ) {
+	/**
+	 * @param mixed $checked Value.
+	 * @param mixed $current Current.
+	 * @param bool  $echo    Whether to echo.
+	 * @return string
+	 */
+	function checked( $checked, $current = true, $echo = true ) {
+		$result = ( (string) $checked === (string) $current ) ? ' checked="checked"' : '';
+		if ( $echo ) {
+			echo $result; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+		return $result;
+	}
+}
+
+if ( ! function_exists( 'selected' ) ) {
+	/**
+	 * @param mixed $selected Value.
+	 * @param mixed $current  Current.
+	 * @param bool  $echo     Whether to echo.
+	 * @return string
+	 */
+	function selected( $selected, $current = true, $echo = true ) {
+		$result = ( (string) $selected === (string) $current ) ? ' selected="selected"' : '';
+		if ( $echo ) {
+			echo $result; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+		return $result;
+	}
+}
+

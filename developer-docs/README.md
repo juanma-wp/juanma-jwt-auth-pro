@@ -4,6 +4,7 @@ These documents are not inputs to the public documentation build. The current us
 
 - [Development environment and tests](DEVELOPMENT.md)
 - [Passkeys](passkeys.md)
+- [Email one-time-code sign-in](email-otp.md)
 - [Dependency management](DEPENDENCY_MANAGEMENT.md)
 - [Authentication diagrams](diagrams.md)
 - [Troubleshooting](TROUBLESHOOTING.md)

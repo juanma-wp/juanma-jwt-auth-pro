@@ -32,6 +32,7 @@ The browser calls `jwt/v1` over HTTPS. On the WordPress server, the plugin uses 
 
 - Short-lived JWT access tokens (HS256, 1 h default) + refresh tokens in HTTP-only cookies
 - Passkeys (WebAuthn / FIDO2): register one or more passkeys while authenticated, then sign in with a passkey instead of a password and receive the same access token and refresh cookie. Off until enabled under **Settings → JuanMa JWT Auth Pro**. See [Passkeys](developer-docs/passkeys.md).
+- Email one-time codes: an existing user can request a numeric code and exchange it for the same access token and refresh cookie, without a password and without creating an account. Off until enabled. See [Email OTP](developer-docs/email-otp.md). Password login on `POST /jwt/v1/token` can be turned off separately; passkeys, email codes, refresh, and sessions keep working, and `wp-login.php` is unchanged.
 - Refresh token rotation and revocation. **Settings → JuanMa JWT Auth Pro → Sessions** lists active refresh sessions (user, created, expiry, IP, user agent) and can revoke one, all for a user, or a bulk selection. Last use is not stored. Revoking makes `/jwt/v1/refresh` return 401; an already issued access token stays valid until it expires. Revoking all of a user's sessions also invalidates that user's access tokens at once (`juanma_jwt_auth_pro_revoke_access_tokens` turns this off). A password change revokes all of that user's sessions unless `juanma_jwt_auth_pro_revoke_sessions_on_password_change` returns false.
 - Configurable CORS allow-list for cross-origin frontends
 - Settings page in **Settings → JuanMa JWT Auth Pro**, or via `wp-config.php` constants
@@ -67,7 +68,9 @@ The browser calls `jwt/v1` over HTTPS. On the WordPress server, the plugin uses 
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `POST` | `/wp-json/jwt/v1/token` | Log in: returns an access token and sets the refresh-token cookie |
+| `POST` | `/wp-json/jwt/v1/token` | Log in with the account password: returns an access token and sets the refresh-token cookie. Optional setting disables this route |
+| `POST` | `/wp-json/jwt/v1/otp/request` | Ask for an email sign-in code. The same `200` is returned when the address is unknown |
+| `POST` | `/wp-json/jwt/v1/otp/verify` | Finish an email-code login. Same token response and refresh cookie as `/token` |
 | `POST` | `/wp-json/jwt/v1/refresh` | Exchange the refresh-token cookie for a new access token (rotates the refresh token) |
 | `GET`  | `/wp-json/jwt/v1/verify` | Validate the bearer token and return the current user |
 | `POST` | `/wp-json/jwt/v1/logout` | Revoke the refresh token and clear the cookie |
@@ -91,6 +94,8 @@ The full OpenAPI spec is served at `/wp-json/jwt/v1/openapi` ([`openapi.yml`](op
 define( 'JMJAP_SECRET', 'replace-with-a-long-random-secret' );
 define( 'JMJAP_ACCESS_TTL', 3600 );      // access token, seconds
 define( 'JMJAP_REFRESH_TTL', 2592000 );  // refresh token, seconds (30 days)
+define( 'JMJAP_EMAIL_OTP', false );      // email one-time-code sign-in
+define( 'JMJAP_DISABLE_PASSWORD_LOGIN', false ); // POST /jwt/v1/token only
 ```
 
 The refresh cookie is `wp_jwt_refresh_token` (HttpOnly). Development HTTP uses `SameSite=Lax` without `Secure`: another port on the same host is same-site, so a localhost SPA works. `SameSite=None` is sent only together with `Secure`, and only for a cross-site HTTPS request. Production uses `SameSite=Strict`, `Secure`, and `Path=/wp-json/` when pretty permalinks are enabled. Plain permalinks (`?rest_route=`) use `Path=/`, because `/wp-json/` would not match that URL. See [Cookie configuration](developer-docs/cookie-configuration.md).
@@ -99,6 +104,7 @@ The refresh cookie is `wp_jwt_refresh_token` (HttpOnly). Development HTTP uses `
 
 - [Authentication diagrams](developer-docs/diagrams.md) — login, refresh, Bearer passthrough, revocation
 - [Passkeys (WebAuthn)](developer-docs/passkeys.md) — registration, usernameless login, and a minimal `navigator.credentials` client
+- [Email one-time codes](developer-docs/email-otp.md) — passwordless sign-in for existing users, and disabling password login on `/token`
 - [Development guide (wp-env, tests, linting)](developer-docs/DEVELOPMENT.md)
 - [Cookie configuration](developer-docs/cookie-configuration.md) · [CORS and cookies](developer-docs/cors-and-cookies.md)
 - [Troubleshooting](developer-docs/TROUBLESHOOTING.md)

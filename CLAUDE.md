@@ -21,7 +21,8 @@ JuanMa JWT Auth Pro: a WordPress plugin that adds JWT authentication to the REST
   - `includes/class-jwt-sessions.php`, `class-jwt-session-policy.php`, `class-jwt-sessions-list-table.php` — sessions REST routes and admin UI.
   - `includes/class-jwt-cookie-config.php`, `helpers.php` — cookie attributes, secret/TTL resolution.
   - `includes/class-jwt-auth-pro-admin-settings.php`, `class-jwt-transport-health.php`, `class-openapi-spec.php`.
-  - `uninstall.php` — drops the table and options.
+  - `includes/class-jwt-email-otp.php`, `class-jwt-email-otp-config.php`, `class-jwt-email-otp-store.php`, `class-jwt-email-otp-rate-limit.php` — email OTP sign-in.
+  - `uninstall.php` — drops the tables and options.
 - `tests/unit`, `tests/integration`, `tests/behat` — PHPUnit unit/integration suites and Behat features.
 - `bin/` — build, packaging and release scripts. `DOCS/`, `developer-docs/` — documentation.
 - `.semgrep/` — custom Semgrep security rules (`security.yml`) and their test file.
@@ -31,7 +32,7 @@ JuanMa JWT Auth Pro: a WordPress plugin that adds JWT authentication to the REST
 - WordPress Coding Standards via `phpcs.xml` (tabs, Yoda conditions, escaping/sanitizing).
 - Text domain: `juanma-jwt-auth-pro`.
 - Prefixes: constants `JMJAP_*`, classes `JuanMa_JWT_*` / `JMJAP_*`, namespace `JM_JWTAuthPro`, hooks `juanma_jwt_auth_pro_*`, user meta/nonces `jmjap_*`.
-- REST namespace: `jwt/v1` (`/token`, `/refresh`, `/logout`, `/verify`, `/sessions`, `/sessions/{id}`).
+- REST namespace: `jwt/v1` (`/token`, `/otp/request`, `/otp/verify`, `/refresh`, `/logout`, `/verify`, `/sessions`, `/sessions/{id}`, passkey routes).
 - PHPStan level 6 (`phpstan.neon`).
 - Every behavior change needs a test; keep public routes, hooks, constants and options backwards compatible.
 
@@ -58,7 +59,8 @@ docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.189.0 semgrep scan --co
 - **Token verification** (`class-auth-jwt.php`): only `HS256` with `typ: JWT` and the plugin issuer is accepted; any change that loosens algorithm, issuer, `exp` or signature checks is critical. Comparisons of secrets/hashes must use `hash_equals`.
 - **Signing secret** (`helpers.php`): `JMJAP_SECRET` from wp-config wins over the admin setting; the historical placeholder is treated as unset. Never log or return the secret.
 - **Refresh tokens and sessions**: stored in `{prefix}jwt_refresh_tokens` (`token_hash` column) through the toolkit's refresh token manager; rotation, revocation, and the per-user token-generation cutoff (`jmjap_token_generation` user meta) must stay consistent. All SQL must use `$wpdb->prepare()`.
-- **Public routes**: `/token`, `/refresh`, `/logout`, `/verify` use `permission_callback => '__return_true'` by design, so their callbacks must do all validation. `/sessions` requires a logged-in user.
+- **Public routes**: `/token`, `/otp/request`, `/otp/verify`, `/refresh`, `/logout`, `/verify` use `permission_callback => '__return_true'` by design, so their callbacks must do all validation. `/otp/request` must not reveal whether an address has an account. `/sessions` requires a logged-in user.
+- **Email OTP** (`class-jwt-email-otp*.php`): store only `hash_hmac('sha256', ...)` of the code, compare with `hash_equals`, and consume with a conditional `UPDATE ... WHERE consumed_at IS NULL`. Rate limits use the same row-locked SQL shape as the passkey limiter. The 15-minute email budgets include the client address. Accounts with `manage_options` are excluded unless `juanma_jwt_auth_pro_email_otp_user_allowed` returns true. A mail failure still returns the generic 200. Do not log or return the plaintext code.
 - **Cookies and CORS** (`class-jwt-cookie-config.php`, `helpers.php`): HttpOnly/Secure/SameSite defaults, trusted proxies (`juanma_jwt_auth_pro_trusted_proxies`, `juanma_jwt_auth_pro_trust_forwarded_https`).
 - **Admin**: settings require `manage_options`; the sessions screen and revocation go through `JuanMa_JWT_Session_Policy` checks plus nonces (`check_admin_referer`). Escape all output.
 - **Token leakage**: no tokens in URLs, logs (`error_log` is allowed only behind `WP_DEBUG`), or error messages.
