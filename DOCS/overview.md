@@ -1,8 +1,10 @@
 <section>
 
+<a id="try"></a>
+
 ## Try it in WordPress Studio
 
-Open the preconfigured [WordPress Studio demo](/docs/try/). It creates a local WordPress site with the plugin, a signing secret and a test account already set up. Use the linked guide to make a login request and inspect the refresh cookie in your browser. Studio is free and does not require a WordPress.com account. A [browser-only Playground demo](/docs/try/#playground-alternative) is also available for a quick API walkthrough.
+Open the preconfigured [WordPress Studio demo](/docs/try/). It creates a local WordPress site with the plugin, a signing secret and a test account already set up. Use the linked guide to make a login request and inspect the refresh cookie in your browser. Studio is free and does not require a WordPress.com account.
 
 </section>
 

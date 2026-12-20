@@ -416,3 +416,130 @@ test('every documentation page offers View as Markdown and a Copy Markdown butto
   const none = actionsPage(dir, 'endpoints', { clipboard: 'none' });
   assert.ok(none.document.querySelector('[data-copy-markdown]').hidden, 'without clipboard access the button stays hidden');
 });
+
+test('documentation templates leave the sidebar to the build', () => {
+  const { assertTemplate } = require('./nav.cjs');
+  for (const name of fs.readdirSync(path.join(__dirname, 'templates'))) {
+    const template = fs.readFileSync(path.join(__dirname, 'templates', name), 'utf8');
+    assert.ok(!template.includes('class="docs-nav"'), `${name} still has a hardcoded sidebar`);
+  }
+  for (const page of pages) {
+    assertTemplate(fs.readFileSync(path.join(__dirname, 'templates', page.slug + '.html'), 'utf8'), page.slug);
+  }
+  assert.throws(() => assertTemplate('<nav class="docs-nav"></nav>\n{{NAV}}\n{{CONTENT}}', 'overview'), /hardcoded sidebar/);
+});
+
+test('a section without an anchor, a repeated id, or a split group fails the build', () => {
+  const { sectionLinks, validatePages } = require('./nav.cjs');
+  const md = new (require('markdown-it'))({ html: true });
+  const render = source => sectionLinks(md.render(source), 'example');
+  assert.throws(() => render('<section>\n\n## No anchor\n\nText\n\n</section>\n'), /no anchor/);
+  assert.throws(() => render('<section>\n\n<a id="same"></a>\n\n## One\n\n</section>\n\n<section>\n\n<a id="same"></a>\n\n## Two\n\n</section>\n'), /Duplicate anchor "same"/);
+  assert.deepEqual(render('<section>\n\n<a id="flow"></a>\n\n## The token flow\n\nBody\n\n</section>\n'), [{ id: 'flow', title: 'The token flow' }]);
+  assert.deepEqual(sectionLinks('<section><h2 id="direct">Direct</h2><p>Body</p></section>', 'example'), [{ id: 'direct', title: 'Direct' }]);
+  assert.throws(() => validatePages([{ slug: 'overview', title: 'Overview' }]), /Missing sidebar group/);
+  assert.throws(() => validatePages([
+    { slug: 'overview', title: 'Overview', group: 'Start' },
+    { slug: 'try', title: 'Try', group: 'Next' },
+    { slug: 'agents', title: 'Agents', group: 'Start' }
+  ]), /split/);
+  assert.throws(() => validatePages([{ slug: 'overview', title: 'Overview', group: 'Tutorials' }]), /reserved/);
+});
+
+// Resolves a documentation fragment without using the build helper, so skipping
+// the build check still fails this test.
+function docsTarget(href, pageUrl) {
+  if (!href || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) return null;
+  const hashAt = href.indexOf('#');
+  if (hashAt === -1) return null;
+  let hash = href.slice(hashAt + 1);
+  if (!hash) return null;
+  try { hash = decodeURIComponent(hash); } catch { /* keep the raw fragment */ }
+  let target = href.slice(0, hashAt);
+  const query = target.indexOf('?');
+  if (query !== -1) target = target.slice(0, query);
+  if (!target) target = pageUrl;
+  if (!target.startsWith('/docs')) return null;
+  if (!target.endsWith('/')) target += '/';
+  return { target, hash };
+}
+
+function articleSections(article) {
+  const clean = text => text.replace(/\s+/g, ' ').trim();
+  return Array.from(article.children).filter(node => node.tagName === 'SECTION').map(section => {
+    const headings = Array.from(section.querySelectorAll('h2'));
+    assert.equal(headings.length, 1, 'a documentation section has one heading');
+    const heading = headings[0];
+    let id = heading.id;
+    if (!id) {
+      let previous = heading.previousElementSibling;
+      while (previous && !clean(previous.textContent)) {
+        const anchor = previous.tagName === 'A' ? previous : previous.querySelector('a[id]');
+        if (anchor && anchor.id) { id = anchor.id; break; }
+        previous = previous.previousElementSibling;
+      }
+    }
+    const title = clean(heading.textContent);
+    assert.ok(id, `section "${title}" has no anchor`);
+    return { id, title };
+  });
+}
+
+test('the generated sidebar matches pages.json and each page’s own sections', t => {
+  const domino = require('@mixmark-io/domino');
+  const { docsPath, assertDocsAnchors } = require('./nav.cjs');
+  const dir = temporary(t);
+  build(dir);
+  assert.throws(() => assertDocsAnchors([
+    { url: '/docs/', html: '<!doctype html><html><body><a href="/docs/try/#missing">x</a></body></html>' },
+    { url: '/docs/try/', html: '<!doctype html><html><body><h1 id="post-title">Try</h1></body></html>' }
+  ]), /#missing/);
+  const files = filesFrom(dir).filter(file => file.relative.endsWith('.html'));
+  const documents = new Map(files.map(file => [
+    `/${file.relative.replace(/index\.html$/, '')}`,
+    domino.createWindow(file.contents.toString('utf8')).document
+  ]));
+  for (const [pageUrl, document] of documents) {
+    for (const link of Array.from(document.querySelectorAll('a[href]'))) {
+      const target = docsTarget(link.getAttribute('href'), pageUrl);
+      if (!target) continue;
+      assert.ok(documents.has(target.target), `${pageUrl} links to a missing page ${target.target}`);
+      assert.ok(documents.get(target.target).getElementById(target.hash), `${pageUrl} -> ${target.target}#${target.hash}`);
+    }
+  }
+  assert.ok(!fs.readFileSync(path.join(dir, 'docs/index.html'), 'utf8').includes('playground-alternative'));
+  const expectedGroups = [];
+  for (const entry of pages) {
+    if (expectedGroups[expectedGroups.length - 1] !== entry.group) expectedGroups.push(entry.group);
+  }
+  expectedGroups.push('Tutorials');
+  for (const page of pages) {
+    const document = documents.get(`/${docsPath(page.slug)}`);
+    assert.equal(document.querySelectorAll('nav.docs-nav').length, 1, page.slug);
+    const nav = document.querySelector('nav.docs-nav');
+    assert.equal(nav.getAttribute('aria-label'), 'Documentation', page.slug);
+    assert.equal(nav.querySelector('form.docs-search').getAttribute('action'), '/search/', page.slug);
+    assert.deepEqual(Array.from(nav.querySelectorAll('.dn-label'), node => node.textContent), expectedGroups, page.slug);
+    const pageLinks = Array.from(nav.querySelectorAll('.docs-menu-body > ul > li > a'));
+    assert.deepEqual(pageLinks.map(link => [link.getAttribute('href'), link.textContent, link.getAttribute('aria-current')]), [
+      ...pages.map(entry => [`/${docsPath(entry.slug)}`, entry.title, entry.slug === page.slug ? 'page' : null]),
+      ['/blog/', 'Guides and articles', null]
+    ], page.slug);
+    const subs = Array.from(nav.querySelectorAll('.dn-sub'));
+    assert.equal(subs.length, 1, `${page.slug}: sub-links belong only to the open page`);
+    const current = nav.querySelector('a[aria-current="page"]');
+    assert.equal(current.parentElement.querySelector('.dn-sub'), subs[0], page.slug);
+    const sections = articleSections(document.querySelector('article.doc'));
+    const subLinks = Array.from(subs[0].querySelectorAll('a'));
+    assert.deepEqual(subLinks.map(link => link.getAttribute('href')), sections.map(section => `/${docsPath(page.slug)}#${section.id}`), page.slug);
+    assert.deepEqual(subLinks.map(link => link.textContent), sections.map(section => section.title), page.slug);
+    if (page.slug === 'overview') assert.deepEqual(subLinks.map(link => link.getAttribute('href')), ['/docs/#try', '/docs/#flow', '/docs/#tokens', '/docs/#map']);
+    if (page.slug === 'try' || page.slug === 'agents') {
+      assert.ok(subLinks.every(link => link.getAttribute('href').startsWith(`/${docsPath(page.slug)}#`)), page.slug);
+    }
+    if (page.slug === 'endpoints') {
+      assert.ok(subLinks.some(link => link.getAttribute('href') === '/docs/endpoints/#passkeys' && link.textContent === 'Passkeys'));
+      assert.ok(subLinks.some(link => link.getAttribute('href') === '/docs/endpoints/#token' && link.textContent === 'POST /jwt/v1/token'));
+    }
+  }
+});

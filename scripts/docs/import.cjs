@@ -26,6 +26,18 @@ td.addRule('anchors', {
   filter: node => /^H[1-6]$/.test(node.nodeName),
   replacement: (content, node) => '\n\n' + (node.id ? `<a id="${node.id}"></a>\n\n` : '') + '#'.repeat(Number(node.nodeName[1])) + ' ' + content + '\n\n'
 });
+// Page links have no fragment. Section links do, so they do not decide the group.
+function groupFor(html, slug) {
+  const body = html.match(/<div class="docs-menu-body">([\s\S]*?)<\/div><\/details>/);
+  if (!body) return '';
+  const wanted = slug === 'overview' ? '/docs/' : `/docs/${slug}/`;
+  let group = '';
+  for (const part of body[1].split('<p class="dn-label">').slice(1)) {
+    const label = part.slice(0, part.indexOf('</p>'));
+    if (part.includes(`href="${wanted}"`)) group = label;
+  }
+  return group;
+}
 const root = path.resolve(__dirname, '../..');
 const entries = fs.readdirSync(path.join(source, 'docs'), { withFileTypes: true });
 const pages = ['overview', ...entries.filter(e => e.isDirectory()).map(e => e.name)];
@@ -36,11 +48,16 @@ for (const slug of pages) {
   const match = html.match(/(<article class="post doc">)([\s\S]*?)(<\/article>)/);
   if (!match) throw new Error(`Missing article: ${relative}`);
   fs.writeFileSync(path.join(root, 'DOCS', slug + '.md'), td.turndown(match[2].replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/g, block => block.replace(/\n/g, '&#10;'))) .replace(/JWT_DOC_NEWLINE/g, '\n') + '\n');
-  fs.writeFileSync(path.join(__dirname, 'templates', slug + '.html'), html.replace(match[0], match[1] + '\n{{CONTENT}}\n    ' + match[3]));
+  const template = html.replace(match[0], match[1] + '\n{{CONTENT}}\n    ' + match[3])
+    .replace(/<nav class="docs-nav"[\s\S]*?<\/nav>/, '{{NAV}}');
+  if (template.split('{{NAV}}').length !== 2 || template.includes('docs-nav')) throw new Error(`Could not replace the sidebar: ${relative}`);
+  fs.writeFileSync(path.join(__dirname, 'templates', slug + '.html'), template);
   const title = html.match(/<h1 id="post-title">([\s\S]*?)<\/h1>/);
   if (!title) throw new Error(`Missing page title: ${relative}`);
-  manifest.push({ slug, title: title[1].trim() });
+  const group = groupFor(html, slug);
+  if (!group) throw new Error(`No sidebar group for ${slug}`);
+  manifest.push({ slug, title: title[1].trim(), group });
 }
-// Review the order by hand afterwards: it drives the Previous/Next pager.
+// Review the order and groups by hand afterwards: they drive the pager and the sidebar.
 fs.writeFileSync(path.join(__dirname, 'pages.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(`Imported ${pages.length} documentation pages`);
