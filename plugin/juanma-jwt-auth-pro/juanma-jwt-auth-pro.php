@@ -3,7 +3,7 @@
 /**
  * Plugin Name: JuanMa JWT Auth Pro
  * Description: Modern JWT authentication with refresh tokens for WordPress REST API - built for SPAs and mobile apps
- * Version: 1.5.0
+ * Version: 1.6.0
  * Author: Juan Manuel Garrido
  * Author URI: https://juanma.codes
  * Plugin URI: https://jwt-auth-pro.juanma.codes/
@@ -53,7 +53,7 @@ if ( ! JMJAP_Prefixed_Toolkit::load( __DIR__ ) ) {
 
 define( 'JMJAP_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'JMJAP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'JMJAP_VERSION', '1.5.0' );
+define( 'JMJAP_VERSION', '1.6.0' );
 
 // Debug: Add a constant to check if plugin is loaded.
 if ( ! defined( 'JMJAP_LOADED' ) ) {

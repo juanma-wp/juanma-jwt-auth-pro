@@ -3,7 +3,7 @@ Contributors: juanmaguitar
 Tags: jwt, authentication, rest-api, security, tokens
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -154,6 +154,11 @@ Changing a password revokes all of that user's sessions, including their access 
 
 == Changelog ==
 
+= 1.6.0 =
+* Email one-time-code sign-in. An existing user can request a numeric code and sign in without a password. The login returns the same access token and refresh cookie as a password login and does not create a WordPress auth cookie. Email sign-in stays off until enabled under Settings → JuanMa JWT Auth Pro. Accounts that can manage options, including administrators, cannot use email sign-in unless a filter opts them in.
+* Password login on POST /jwt/v1/token can be turned off with JMJAP_DISABLE_PASSWORD_LOGIN or the matching settings checkbox. Passkeys, email codes, refresh, and sessions keep working. The WordPress login screen is unchanged.
+* The release zip lints on PHP 8.2 so WordPress.org can accept the package.
+
 = 1.5.0 =
 * Passkey (WebAuthn) sign-in. An authenticated user can register passkeys and later sign in without a password. The login returns the same access token and refresh cookie as a password login and does not create a WordPress auth cookie. Passkeys stay off until enabled under Settings → JuanMa JWT Auth Pro.
 * Requires PHP 8.2. PHP 8.1 and older will not load this plugin.
@@ -193,6 +198,9 @@ Changing a password revokes all of that user's sessions, including their access 
 * IP and User Agent metadata for enhanced security
 
 == Upgrade Notice ==
+
+= 1.6.0 =
+Adds email one-time-code sign-in. Email sign-in stays off until enabled. Password login on the JWT token endpoint can be turned off separately; turn on email codes or passkeys first, or apps will have no way to sign in.
 
 = 1.5.0 =
 Adds passkey (WebAuthn) sign-in. Requires PHP 8.2: PHP 8.1 and older will not load this plugin. Check your PHP version before updating.

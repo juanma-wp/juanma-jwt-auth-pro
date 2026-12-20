@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-20
+
+### Added
+- Email one-time-code sign-in on `jwt/v1`. An existing user can request a numeric code at `POST /otp/request` and exchange it at `POST /otp/verify` for the same access token and refresh cookie as `POST /jwt/v1/token`. That login does not create a WordPress auth cookie, and the plugin does not create accounts. A code is 6 digits by default (or 8), lasts 10 minutes (clamped to 1–15 minutes), and is stored only as an HMAC. A code works once. Five wrong guesses invalidate it. `/otp/request` returns the same `200` when the address is unknown, the user is not allowed, or the mailer fails, so the endpoint does not reveal who has an account. Accounts that can `manage_options`, including administrators, are excluded unless `juanma_jwt_auth_pro_email_otp_user_allowed` returns true. Email sign-in is off until enabled in settings. `JMJAP_EMAIL_OTP` in `wp-config.php` wins over the checkbox. Refresh-token rows record `auth_method` `email_otp`, and rotation keeps it.
+- Optional switch to disable password login on `POST /jwt/v1/token`. `JMJAP_DISABLE_PASSWORD_LOGIN` in `wp-config.php`, or the matching settings checkbox, makes that route return `403 password_login_disabled` without checking the password. Passkeys, email codes, refresh, and sessions keep working. `wp-login.php` is unchanged. The settings screen warns when password login is off and neither email codes nor passkeys are on.
+
+### Changed
+- The plugin site publishes a passkeys sign-in guide: enable passkeys, set the relying party ID and origins, register a passkey, sign in without a username, manage passkeys, and handle the errors.
+
+### Fixed
+- The release zip now lints on PHP 8.2. After Strauss, the prefixed `symfony/polyfill-uuid` `bootstrap85.php` constants are rewritten to `define()` so WordPress.org's PHP lint accepts the package. The zip build runs `php -l` on every PHP file.
+
 ## [1.5.0] - 2026-12-16
 
 ### Added
