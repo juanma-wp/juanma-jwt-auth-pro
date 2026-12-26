@@ -156,17 +156,38 @@ test('blog pages and index are synchronized and missing articles fail validation
   assert.throws(() => filesFrom(dir), /ENOENT/);
 });
 
-test('the passkeys guide is first on the index and its figures are published', t => {
+test('the email OTP guide is first on the index and its figures are published', t => {
   const dir = temporary(t);
   build(dir);
   const domino = require('@mixmark-io/domino');
   const index = domino.createWindow(fs.readFileSync(path.join(dir, 'blog/index.html'), 'utf8')).document;
   const cards = Array.from(index.querySelectorAll('.post-card'));
-  assert.equal(cards[0].getAttribute('href'), '/blog/sign-in-with-passkeys-jwt-auth-pro/');
-  assert.equal(cards[0].querySelector('h2').textContent, 'Sign in with passkeys using JWT Auth Pro');
-  assert.equal(cards[0].querySelector('p:not(.eyebrow)').textContent, 'Passkey sign-in in Fieldnote since 1.5.0: enable passkeys, set the relying party ID and origins, register a passkey and sign in without a username from the local demo, manage passkeys in My Account, and handle the errors.');
+  assert.equal(cards[0].getAttribute('href'), '/blog/sign-in-with-email-otp-and-passkeys-jwt-auth-pro/');
+  assert.equal(cards[0].querySelector('h2').textContent, 'Sign in with email codes and passkeys using JWT Auth Pro');
+  assert.equal(cards[0].querySelector('p:not(.eyebrow)').textContent, 'Passwordless email one-time codes paired with passkeys in Fieldnote since 1.6.0: enable Email OTP, disable password login on /token, build the two-step React sign-in flow, nudge users to register a passkey, handle rate limits and errors, and wire production email delivery.');
+  assert.equal(cards[0].querySelector('.eyebrow').textContent, 'Build a product');
+  assert.ok(cards.some(card => card.getAttribute('href') === '/blog/sign-in-with-passkeys-jwt-auth-pro/'), 'the passkeys guide stays on the index');
   assert.ok(cards.some(card => card.getAttribute('href') === '/blog/build-my-account-connected-devices-with-jwt-auth-pro/'), 'Harbor stays on the index');
   assert.ok(index.querySelector('.chip[data-category="Build a product"]'), 'category filters stay');
+  const article = fs.readFileSync(path.join(dir, 'blog/sign-in-with-email-otp-and-passkeys-jwt-auth-pro/index.html'), 'utf8');
+  assert.ok(article.includes('Applies to JuanMa JWT Auth Pro 1.6.0'));
+  const images = [
+    'otp-request-form.png',
+    'otp-verify-step.png',
+    'otp-passkey-prompt.png',
+    'otp-account-passkey-added.png'
+  ];
+  for (const name of images) {
+    const relative = `assets/blog/sign-in-with-email-otp-and-passkeys-jwt-auth-pro/${name}`;
+    assert.ok(article.includes(`/${relative}`), name);
+    assert.ok(fs.readFileSync(path.join(dir, relative)).equals(fs.readFileSync(path.join(root, relative))), name);
+    assert.ok(filesFrom(dir).some(file => file.relative === relative), `${name} is not published`);
+  }
+});
+
+test('the passkeys guide stays on the index and its figures are published', t => {
+  const dir = temporary(t);
+  build(dir);
   const article = fs.readFileSync(path.join(dir, 'blog/sign-in-with-passkeys-jwt-auth-pro/index.html'), 'utf8');
   assert.ok(article.includes('when it was last used'));
   const images = [
