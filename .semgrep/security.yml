@@ -1,12 +1,12 @@
 rules:
   - id: php-eval
     languages: [php]
-    severity: WARNING
+    severity: ERROR
     message: Avoid eval; review whether untrusted input can reach executable PHP.
     pattern: eval(...)
   - id: php-unserialize-request
     languages: [php]
-    severity: WARNING
+    severity: ERROR
     message: Do not deserialize request data; use JSON with explicit validation instead.
     mode: taint
     pattern-sources:
@@ -14,18 +14,33 @@ rules:
       - pattern: $_POST[...]
       - pattern: $_REQUEST[...]
       - pattern: $_COOKIE[...]
+      - pattern: $REQUEST->get_param(...)
+      - pattern: $REQUEST->get_json_params(...)
     pattern-sinks:
       - pattern: unserialize(...)
       - pattern: maybe_unserialize(...)
   - id: wordpress-disabled-tls-verification
     languages: [php]
-    severity: WARNING
+    severity: ERROR
     message: Keep TLS certificate verification enabled in WordPress HTTP requests.
     patterns:
       - pattern-either:
           - pattern: wp_remote_get($URL, $ARGS)
           - pattern: wp_remote_post($URL, $ARGS)
           - pattern: wp_remote_request($URL, $ARGS)
+          - pattern: wp_remote_head($URL, $ARGS)
       - metavariable-pattern:
           metavariable: $ARGS
           pattern: "array(..., 'sslverify' => false, ...)"
+  - id: wordpress-missing-permission-callback
+    languages: [php]
+    severity: ERROR
+    message: REST routes must declare a permission_callback.
+    patterns:
+      - pattern: register_rest_route(...)
+      - pattern-not-regex: permission_callback
+  - id: wordpress-return-true-permission-callback
+    languages: [php]
+    severity: ERROR
+    message: Public REST routes must use an explicit documented permission callback, not __return_true.
+    pattern-regex: permission_callback['"]?\s*=>\s*['"]__return_true['"]

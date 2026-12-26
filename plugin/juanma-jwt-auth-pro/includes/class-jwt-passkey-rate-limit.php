@@ -12,6 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// Custom tables cannot use WP_Query. Direct queries are required.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching
 // The interface and its SQL implementation belong together.
 // phpcs:disable Generic.Files.OneObjectStructurePerFile
 
@@ -53,10 +56,10 @@ class JuanMa_JWT_Passkey_Sql_Rate_Limiter implements JuanMa_JWT_Passkey_Rate_Lim
 		$now    = time();
 		$opened = $now - $window;
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$updated = $wpdb->query(
 			$wpdb->prepare(
-				"UPDATE `{$table}` SET hits = hits + 1 WHERE bucket = %s AND window_start >= %d AND hits < %d",
+				'UPDATE %i SET hits = hits + 1 WHERE bucket = %s AND window_start >= %d AND hits < %d',
+				$table,
 				$bucket,
 				$opened,
 				$limit
@@ -68,7 +71,8 @@ class JuanMa_JWT_Passkey_Sql_Rate_Limiter implements JuanMa_JWT_Passkey_Rate_Lim
 
 		$reset = $wpdb->query(
 			$wpdb->prepare(
-				"UPDATE `{$table}` SET hits = 1, window_start = %d WHERE bucket = %s AND window_start < %d",
+				'UPDATE %i SET hits = 1, window_start = %d WHERE bucket = %s AND window_start < %d',
+				$table,
 				$now,
 				$bucket,
 				$opened
@@ -80,7 +84,8 @@ class JuanMa_JWT_Passkey_Sql_Rate_Limiter implements JuanMa_JWT_Passkey_Rate_Lim
 
 		$inserted = $wpdb->query(
 			$wpdb->prepare(
-				"INSERT INTO `{$table}` (bucket, hits, window_start) VALUES (%s, 1, %d)",
+				'INSERT INTO %i (bucket, hits, window_start) VALUES (%s, 1, %d)',
+				$table,
 				$bucket,
 				$now
 			)
@@ -92,7 +97,8 @@ class JuanMa_JWT_Passkey_Sql_Rate_Limiter implements JuanMa_JWT_Passkey_Rate_Lim
 		// A concurrent insert won. One more increment covers that race.
 		$updated = $wpdb->query(
 			$wpdb->prepare(
-				"UPDATE `{$table}` SET hits = hits + 1 WHERE bucket = %s AND window_start >= %d AND hits < %d",
+				'UPDATE %i SET hits = hits + 1 WHERE bucket = %s AND window_start >= %d AND hits < %d',
+				$table,
 				$bucket,
 				$opened,
 				$limit
@@ -100,6 +106,5 @@ class JuanMa_JWT_Passkey_Sql_Rate_Limiter implements JuanMa_JWT_Passkey_Rate_Lim
 		);
 
 		return 1 === (int) $updated;
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 }

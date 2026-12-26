@@ -75,7 +75,7 @@ class JuanMa_JWT_Email_Otp {
 			array(
 				'methods'             => array( 'POST', 'OPTIONS' ),
 				'callback'            => array( $this, 'rest_request' ),
-				'permission_callback' => '__return_true',
+				'permission_callback' => array( $this, 'permission_public_otp' ),
 				'args'                => array(
 					'email' => array(
 						'required' => true,
@@ -91,7 +91,7 @@ class JuanMa_JWT_Email_Otp {
 			array(
 				'methods'             => array( 'POST', 'OPTIONS' ),
 				'callback'            => array( $this, 'rest_verify' ),
-				'permission_callback' => '__return_true',
+				'permission_callback' => array( $this, 'permission_public_otp' ),
 				'args'                => array(
 					'email' => array(
 						'required' => true,
@@ -104,6 +104,18 @@ class JuanMa_JWT_Email_Otp {
 				),
 			)
 		);
+	}
+
+	/**
+	 * Public OTP routes validate the email and code in the callback.
+	 *
+	 * These routes are unauthenticated by design and must not reveal whether
+	 * an address has an account. See AGENTS.md.
+	 *
+	 * @return true
+	 */
+	public function permission_public_otp(): bool {
+		return true;
 	}
 
 	/**

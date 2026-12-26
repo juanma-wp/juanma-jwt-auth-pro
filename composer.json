@@ -36,6 +36,7 @@
     "szepeviktor/phpstan-wordpress": "^1.3",
     "phpcsstandards/phpcsutils": "^1.1",
     "phpcsstandards/phpcsextra": "^1.4",
+    "phpcompatibility/phpcompatibility-wp": "^2.1",
     "dealerdirect/phpcodesniffer-composer-installer": "^1.1",
     "behat/behat": "^3.14"
   },
@@ -55,7 +56,12 @@
     "env:destroy": "npm run env:destroy",
     "lint": "phpcs -d memory_limit=512M",
     "lint-fix": "phpcbf -d memory_limit=512M",
-    "phpstan": "vendor/bin/phpstan analyse --memory-limit=512M",
+    "phpstan": "vendor/bin/phpstan analyse --memory-limit=1G",
+    "check": [
+      "@lint",
+      "@phpstan",
+      "@test-local"
+    ],
     "phpstan-baseline": "vendor/bin/phpstan analyse --generate-baseline --memory-limit=512M",
     "behat": "vendor/bin/behat",
     "behat-init": "vendor/bin/behat --init",

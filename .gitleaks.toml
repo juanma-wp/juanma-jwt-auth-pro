@@ -1,0 +1,10 @@
+title = "JuanMa JWT Auth Pro"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented example application password in the public credentials guide."
+paths = ['''DOCS/credentials\.md''']
+regexTarget = "match"
+regexes = ['''abcd efgh ijkl mnop qrst uvwx''']

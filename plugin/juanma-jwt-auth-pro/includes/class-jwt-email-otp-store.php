@@ -13,8 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// Table names are concatenated only after safe_table() allowlists them.
-// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+// Custom tables cannot use WP_Query. Direct queries are required.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching
 // phpcs:disable Generic.Files.OneObjectStructurePerFile
 
 /**
@@ -200,7 +201,8 @@ class JuanMa_JWT_Email_Otp_Sql_Store implements JuanMa_JWT_Email_Otp_Repository 
 
 		$wpdb->query(
 			$wpdb->prepare(
-				"UPDATE `{$table}` SET consumed_at = %d WHERE user_id = %d AND consumed_at IS NULL",
+				'UPDATE %i SET consumed_at = %d WHERE user_id = %d AND consumed_at IS NULL',
+				$table,
 				$now,
 				$user_id
 			)
@@ -227,7 +229,8 @@ class JuanMa_JWT_Email_Otp_Sql_Store implements JuanMa_JWT_Email_Otp_Repository 
 
 		$inserted = $wpdb->query(
 			$wpdb->prepare(
-				"INSERT INTO `{$table}` (user_id, email_hash, code_hash, expires_at, created_at, attempts) VALUES (%d, %s, %s, %d, %d, 0)",
+				'INSERT INTO %i (user_id, email_hash, code_hash, expires_at, created_at, attempts) VALUES (%d, %s, %s, %d, %d, 0)',
+				$table,
 				$user_id,
 				$email_hash,
 				$code_hash,
@@ -258,7 +261,8 @@ class JuanMa_JWT_Email_Otp_Sql_Store implements JuanMa_JWT_Email_Otp_Repository 
 
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT id, code_hash, attempts, expires_at FROM `{$table}` WHERE user_id = %d AND consumed_at IS NULL ORDER BY id DESC LIMIT 1",
+				'SELECT id, code_hash, attempts, expires_at FROM %i WHERE user_id = %d AND consumed_at IS NULL ORDER BY id DESC LIMIT 1',
+				$table,
 				$user_id
 			),
 			ARRAY_A
@@ -293,7 +297,8 @@ class JuanMa_JWT_Email_Otp_Sql_Store implements JuanMa_JWT_Email_Otp_Repository 
 
 		$updated = $wpdb->query(
 			$wpdb->prepare(
-				"UPDATE `{$table}` SET consumed_at = %d WHERE id = %d AND consumed_at IS NULL AND expires_at >= %d AND attempts < %d",
+				'UPDATE %i SET consumed_at = %d WHERE id = %d AND consumed_at IS NULL AND expires_at >= %d AND attempts < %d',
+				$table,
 				$now,
 				$id,
 				$now,
@@ -322,7 +327,8 @@ class JuanMa_JWT_Email_Otp_Sql_Store implements JuanMa_JWT_Email_Otp_Repository 
 
 		$updated = $wpdb->query(
 			$wpdb->prepare(
-				"UPDATE `{$table}` SET consumed_at = CASE WHEN (attempts + 1) >= %d THEN %d ELSE consumed_at END, attempts = attempts + 1 WHERE id = %d AND consumed_at IS NULL AND attempts < %d",
+				'UPDATE %i SET consumed_at = CASE WHEN (attempts + 1) >= %d THEN %d ELSE consumed_at END, attempts = attempts + 1 WHERE id = %d AND consumed_at IS NULL AND attempts < %d',
+				$table,
 				$max_attempts,
 				$now,
 				$id,
@@ -349,7 +355,8 @@ class JuanMa_JWT_Email_Otp_Sql_Store implements JuanMa_JWT_Email_Otp_Repository 
 
 		$wpdb->query(
 			$wpdb->prepare(
-				"UPDATE `{$table}` SET consumed_at = %d WHERE id = %d AND consumed_at IS NULL AND expires_at < %d",
+				'UPDATE %i SET consumed_at = %d WHERE id = %d AND consumed_at IS NULL AND expires_at < %d',
+				$table,
 				$now,
 				$id,
 				$now
@@ -372,7 +379,8 @@ class JuanMa_JWT_Email_Otp_Sql_Store implements JuanMa_JWT_Email_Otp_Repository 
 
 		$wpdb->query(
 			$wpdb->prepare(
-				"DELETE FROM `{$table}` WHERE expires_at < %d OR (consumed_at IS NOT NULL AND consumed_at < %d)",
+				'DELETE FROM %i WHERE expires_at < %d OR (consumed_at IS NOT NULL AND consumed_at < %d)',
+				$table,
 				$cutoff,
 				$cutoff
 			)

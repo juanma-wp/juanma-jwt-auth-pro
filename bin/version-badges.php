@@ -47,9 +47,9 @@ function parse_args( $argv ) {
 		if ( 0 !== strpos( $argv[ $i ], '--' ) ) {
 			continue;
 		}
-		$key = substr( $argv[ $i ], 2 );
+		$key         = substr( $argv[ $i ], 2 );
 		$out[ $key ] = $argv[ $i + 1 ] ?? '';
-		$i++;
+		++$i;
 	}
 	return $out;
 }
@@ -68,7 +68,7 @@ function readme_versions( $path ) {
 		'tested'   => 'Tested up to',
 		'php'      => 'Requires PHP',
 	);
-	$found = array();
+	$found  = array();
 	foreach ( $fields as $key => $label ) {
 		if ( ! preg_match( '/^' . preg_quote( $label, '/' ) . ':\s*([0-9]+(?:\.[0-9]+)*)/m', $text, $match ) ) {
 			fwrite( STDERR, "{$path} is missing {$label}.\n" );
@@ -93,7 +93,7 @@ function plugin_header_versions( $path ) {
 		'tested'   => '',
 		'php'      => '',
 	);
-	$map = array(
+	$map   = array(
 		'requires' => 'Requires at least',
 		'tested'   => 'Tested up to',
 		'php'      => 'Requires PHP',
@@ -205,19 +205,19 @@ function render_badges( $readme, $jobs_path, $workflow, $out_dir ) {
 			'message' => $versions['requires'] . '+',
 			'pass'    => '21759b',
 		),
-		'wordpress-tested'   => array(
+		'wordpress-tested'  => array(
 			'role'    => 'tested',
 			'label'   => 'tested up to',
 			'message' => 'WordPress ' . $versions['tested'],
 			'pass'    => '21759b',
 		),
-		'php'                => array(
+		'php'               => array(
 			'role'    => 'php',
 			'label'   => 'PHP',
 			'message' => $versions['php'] . '+',
 			'pass'    => '777bb4',
 		),
-		'wordpress-trunk'    => array(
+		'wordpress-trunk'   => array(
 			'role'    => 'trunk',
 			'label'   => 'WordPress trunk',
 			'message' => trunk_message( $state['trunk'] ?? array() ),

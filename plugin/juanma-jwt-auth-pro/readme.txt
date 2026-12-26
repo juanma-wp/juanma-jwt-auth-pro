@@ -150,9 +150,11 @@ Changing a password revokes all of that user's sessions, including their access 
 1. Admin configuration interface
 2. Security settings panel
 3. Token management dashboard
-4. CORS configuration
 
 == Changelog ==
+
+= Unreleased =
+* The WordPress.org listing now shows the three screenshots that ship with the plugin.
 
 = 1.6.0 =
 * Email one-time-code sign-in. An existing user can request a numeric code and sign in without a password. The login returns the same access token and refresh cookie as a password login and does not create a WordPress auth cookie. Email sign-in stays off until enabled under Settings → JuanMa JWT Auth Pro. Accounts that can manage options, including administrators, cannot use email sign-in unless a filter opts them in.
@@ -212,7 +214,7 @@ Revoking all sessions or changing a password also invalidates previously issued 
 Application passwords are no longer accepted at /jwt/v1/token, so use the account password. Basic Auth with application passwords on other routes is unchanged.
 
 = 1.3.0 =
-Changing a password now revokes that user's refresh sessions. Saved token lifetimes in Settings apply. Refresh cookies follow toolkit 1.3.0: development HTTP uses SameSite=Lax, and SameSite=None requires HTTPS. Production or staging without HTTPS shows a warning. Cross-origin requests need the front end's origin in CORS Allowed Origins. An empty list denies them. A bare asterisk is ignored. An asterisk inside a host matches exactly one DNS label, and the scheme and port must match exactly.
+Password changes revoke refresh sessions. Saved token lifetimes apply. Cookies follow toolkit 1.3.0. Cross-origin requests need the front end origin in CORS Allowed Origins.
 
 == Security ==
 

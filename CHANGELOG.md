@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The WordPress.org listing now shows the three screenshots that ship with the plugin.
+
 ## [1.6.0] - 2026-12-20
 
 ### Added

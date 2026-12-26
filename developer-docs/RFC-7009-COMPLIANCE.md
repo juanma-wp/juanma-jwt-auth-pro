@@ -8,7 +8,7 @@ The description matches the code in 1.3.0. Logout and single-row revocation are 
 
 ## What `/logout` does
 
-The route is registered as `POST` (and `OPTIONS`) on `jwt/v1/logout`, with `permission_callback` set to `__return_true`.
+The route is registered as `POST` (and `OPTIONS`) on `jwt/v1/logout`, with `permission_callback` set to `permission_public_auth`. That callback returns true because logout validates the refresh cookie in the route callback.
 
 ```php
 $refresh_token = Cookie::get( self::REFRESH_COOKIE_NAME, '' );

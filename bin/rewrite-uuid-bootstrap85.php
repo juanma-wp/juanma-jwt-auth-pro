@@ -44,7 +44,7 @@ if ( ! preg_match( '/#\[\s*\\\\?Deprecated\b/', $source ) ) {
 	exit( 0 );
 }
 
-$count = 0;
+$count     = 0;
 $rewritten = preg_replace_callback(
 	'/#\[\s*\\\\?Deprecated\((?:[^()]|\([^()]*\))*\)\s*\]\s*const\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(-?\d+)\s*;/',
 	static function ( array $match ) {

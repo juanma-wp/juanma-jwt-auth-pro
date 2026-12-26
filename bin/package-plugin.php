@@ -41,7 +41,7 @@ if ( ! class_exists( 'ZipArchive' ) ) {
 $patterns = package_plugin_distignore( $dir . '/.distignore' );
 $out_dir  = dirname( $out );
 if ( ! is_dir( $out_dir ) && ! mkdir( $out_dir, 0755, true ) && ! is_dir( $out_dir ) ) {
-	fwrite( STDERR, "Could not create " . $out_dir . "\n" );
+	fwrite( STDERR, 'Could not create ' . $out_dir . "\n" );
 	exit( 1 );
 }
 if ( is_file( $out ) ) {
@@ -54,7 +54,7 @@ if ( true !== $zip->open( $out, ZipArchive::CREATE ) ) {
 	exit( 1 );
 }
 
-$added = 0;
+$added    = 0;
 $iterator = new RecursiveIteratorIterator(
 	new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS )
 );

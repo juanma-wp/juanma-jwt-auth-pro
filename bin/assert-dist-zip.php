@@ -26,7 +26,7 @@ $zip_path = $options['zip'];
 $prefix   = $options['prefix'];
 $expected = 'v1.3.0';
 
-$lock = json_decode( file_get_contents( $options['lock'] ), true );
+$lock   = json_decode( file_get_contents( $options['lock'] ), true );
 $locked = null;
 foreach ( $lock['packages'] ?? array() as $package ) {
 	if ( 'wp-rest-auth/auth-toolkit' === ( $package['name'] ?? '' ) ) {
@@ -46,12 +46,12 @@ if ( true !== $zip->open( $zip_path ) ) {
 	exit( 1 );
 }
 
-$names            = array();
-$saw_prefixed     = false;
-$saw_manager      = false;
-$installed_match  = false;
+$names           = array();
+$saw_prefixed    = false;
+$saw_manager     = false;
+$installed_match = false;
 for ( $i = 0; $i < $zip->numFiles; $i++ ) {
-	$name = str_replace( '\\', '/', $zip->getNameIndex( $i ) );
+	$name    = str_replace( '\\', '/', $zip->getNameIndex( $i ) );
 	$names[] = $name;
 
 	if ( false !== strpos( $name, '/vendor/' ) ) {

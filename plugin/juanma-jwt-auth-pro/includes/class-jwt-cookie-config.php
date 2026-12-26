@@ -105,6 +105,7 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 		$defaults['httponly'] = true;
 
 		if ( function_exists( 'apply_filters' ) ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Documented backwards-compatible toolkit hook.
 			$filtered = apply_filters( 'jwt_auth_cookie_environment_defaults', $defaults, $environment );
 			if ( is_array( $filtered ) ) {
 				$defaults = $filtered;
@@ -162,6 +163,7 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 		$environment = isset( $config['environment'] ) ? (string) $config['environment'] : self::get_environment();
 		$path        = self::auto_path( $environment );
 		if ( function_exists( 'apply_filters' ) ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Documented backwards-compatible toolkit hook.
 			$filtered = apply_filters( 'jwt_auth_cookie_environment_defaults', array( 'path' => $path ), $environment );
 			if ( is_array( $filtered ) && isset( $filtered['path'] ) && is_string( $filtered['path'] ) ) {
 				$path = $filtered['path'];

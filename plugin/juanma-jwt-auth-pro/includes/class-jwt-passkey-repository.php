@@ -12,8 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// Table names are concatenated only after safe_table() allowlists them.
-// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+// Custom tables cannot use WP_Query. Direct queries are required.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching
 // phpcs:disable Generic.Files.OneObjectStructurePerFile
 
 /**
@@ -303,7 +304,8 @@ class JuanMa_JWT_Passkey_Credential_Store implements JuanMa_JWT_Passkey_Credenti
 
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT id, user_id, credential_id, public_key, sign_count, transports, name, aaguid, status, created_at, last_used_at FROM `{$table}` WHERE user_id = %d AND status = 'active' ORDER BY id DESC",
+				"SELECT id, user_id, credential_id, public_key, sign_count, transports, name, aaguid, status, created_at, last_used_at FROM %i WHERE user_id = %d AND status = 'active' ORDER BY id DESC",
+				$table,
 				$user_id
 			),
 			ARRAY_A
@@ -328,7 +330,8 @@ class JuanMa_JWT_Passkey_Credential_Store implements JuanMa_JWT_Passkey_Credenti
 
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT id, user_id, credential_id, public_key, sign_count, transports, name, aaguid, status, created_at, last_used_at FROM `{$table}` WHERE id = %d",
+				'SELECT id, user_id, credential_id, public_key, sign_count, transports, name, aaguid, status, created_at, last_used_at FROM %i WHERE id = %d',
+				$table,
 				$id
 			),
 			ARRAY_A
@@ -416,7 +419,8 @@ class JuanMa_JWT_Passkey_Credential_Store implements JuanMa_JWT_Passkey_Credenti
 
 		$updated = $wpdb->query(
 			$wpdb->prepare(
-				"UPDATE `{$table}` SET sign_count = %d, last_used_at = %d WHERE id = %d AND sign_count = %d AND status = 'active'",
+				"UPDATE %i SET sign_count = %d, last_used_at = %d WHERE id = %d AND sign_count = %d AND status = 'active'",
+				$table,
 				$next,
 				$last_used_at,
 				$id,
@@ -443,7 +447,8 @@ class JuanMa_JWT_Passkey_Credential_Store implements JuanMa_JWT_Passkey_Credenti
 
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT id, user_id, credential_id, public_key, sign_count, transports, name, aaguid, status, created_at, last_used_at FROM `{$table}` WHERE credential_id_hash = %s",
+				'SELECT id, user_id, credential_id, public_key, sign_count, transports, name, aaguid, status, created_at, last_used_at FROM %i WHERE credential_id_hash = %s',
+				$table,
 				$hash
 			),
 			ARRAY_A
@@ -478,7 +483,8 @@ class JuanMa_JWT_Passkey_Challenge_Store implements JuanMa_JWT_Passkey_Challenge
 
 		$wpdb->query(
 			$wpdb->prepare(
-				"DELETE FROM `{$table}` WHERE expires_at < %d",
+				'DELETE FROM %i WHERE expires_at < %d',
+				$table,
 				time()
 			)
 		);
@@ -488,7 +494,8 @@ class JuanMa_JWT_Passkey_Challenge_Store implements JuanMa_JWT_Passkey_Challenge
 		if ( $user_id < 0 ) {
 			$inserted = $wpdb->query(
 				$wpdb->prepare(
-					"INSERT INTO `{$table}` (challenge_hash, challenge, ceremony, user_id, expires_at) VALUES (%s, %s, %s, NULL, %d)",
+					'INSERT INTO %i (challenge_hash, challenge, ceremony, user_id, expires_at) VALUES (%s, %s, %s, NULL, %d)',
+					$table,
 					$hash,
 					$canonical,
 					$ceremony,
@@ -498,7 +505,8 @@ class JuanMa_JWT_Passkey_Challenge_Store implements JuanMa_JWT_Passkey_Challenge
 		} else {
 			$inserted = $wpdb->query(
 				$wpdb->prepare(
-					"INSERT INTO `{$table}` (challenge_hash, challenge, ceremony, user_id, expires_at) VALUES (%s, %s, %s, %d, %d)",
+					'INSERT INTO %i (challenge_hash, challenge, ceremony, user_id, expires_at) VALUES (%s, %s, %s, %d, %d)',
+					$table,
 					$hash,
 					$canonical,
 					$ceremony,
@@ -531,7 +539,8 @@ class JuanMa_JWT_Passkey_Challenge_Store implements JuanMa_JWT_Passkey_Challenge
 		$hash = hash( 'sha256', $raw );
 		$row  = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT id, challenge, ceremony, user_id, expires_at FROM `{$table}` WHERE challenge_hash = %s AND ceremony = %s",
+				'SELECT id, challenge, ceremony, user_id, expires_at FROM %i WHERE challenge_hash = %s AND ceremony = %s',
+				$table,
 				$hash,
 				$ceremony
 			),
@@ -549,7 +558,8 @@ class JuanMa_JWT_Passkey_Challenge_Store implements JuanMa_JWT_Passkey_Challenge
 
 		$deleted = $wpdb->query(
 			$wpdb->prepare(
-				"DELETE FROM `{$table}` WHERE id = %d AND challenge_hash = %s",
+				'DELETE FROM %i WHERE id = %d AND challenge_hash = %s',
+				$table,
 				(int) $row['id'],
 				$hash
 			)

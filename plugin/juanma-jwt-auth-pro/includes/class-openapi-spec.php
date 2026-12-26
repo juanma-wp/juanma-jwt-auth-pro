@@ -41,9 +41,18 @@ class JuanMa_JWT_Auth_Pro_OpenAPI_Spec {
 			array(
 				'methods'             => 'GET',
 				'callback'            => array( $this, 'get_openapi_spec' ),
-				'permission_callback' => '__return_true',
+				'permission_callback' => array( $this, 'permission_public_openapi' ),
 			)
 		);
+	}
+
+	/**
+	 * The OpenAPI document is public API documentation.
+	 *
+	 * @return true
+	 */
+	public function permission_public_openapi(): bool {
+		return true;
 	}
 
 	/**

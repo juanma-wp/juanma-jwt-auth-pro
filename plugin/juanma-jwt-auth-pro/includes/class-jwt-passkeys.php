@@ -113,7 +113,7 @@ class JuanMa_JWT_Passkeys {
 			array(
 				'methods'             => array( 'POST', 'OPTIONS' ),
 				'callback'            => array( $this, 'rest_authenticate_options' ),
-				'permission_callback' => '__return_true',
+				'permission_callback' => array( $this, 'permission_public_login' ),
 			)
 		);
 
@@ -123,7 +123,7 @@ class JuanMa_JWT_Passkeys {
 			array(
 				'methods'             => array( 'POST', 'OPTIONS' ),
 				'callback'            => array( $this, 'rest_authenticate_verify' ),
-				'permission_callback' => '__return_true',
+				'permission_callback' => array( $this, 'permission_public_login' ),
 			)
 		);
 
@@ -162,6 +162,17 @@ class JuanMa_JWT_Passkeys {
 	 */
 	public function permission_logged_in(): bool {
 		return is_user_logged_in();
+	}
+
+	/**
+	 * Public passkey login routes validate the assertion in the callback.
+	 *
+	 * Login options and verify are unauthenticated by design. See AGENTS.md.
+	 *
+	 * @return true
+	 */
+	public function permission_public_login(): bool {
+		return true;
 	}
 
 	/**

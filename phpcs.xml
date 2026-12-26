@@ -1,60 +1,115 @@
 <?xml version="1.0"?>
 <ruleset name="WordPress-JWT">
-	<description>WordPress Coding Standards for JWT plugin</description>
+	<description>WordPress Coding Standards for JWT Auth Pro</description>
 
-	<!-- Files to check -->
 	<file>./plugin/juanma-jwt-auth-pro</file>
+	<file>./bin</file>
+	<file>./mu-plugins</file>
 
-	<!-- Use WordPress coding standard -->
-	<rule ref="WordPress">
-		<!-- Exclude problematic sniffs that cause PHP 8+ issues -->
-		<exclude name="WordPress.WP.I18n"/>
-		<exclude name="WordPress.NamingConventions.PrefixAllGlobals"/>
-
-		<!-- Allow usage required by JWT (RFC 7515) and gated debug logging -->
-		<exclude name="WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode"/>
-		<exclude name="WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode"/>
-		<exclude name="WordPress.PHP.DevelopmentFunctions.error_log_error_log"/>
-
-		<!-- Suppress warnings for required method signatures and REST filters (unused params) -->
-		<exclude name="Generic.CodeAnalysis.UnusedFunctionParameter.Found"/>
-		<exclude name="Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed"/>
-
-		<!-- Suppress direct DB query warnings for this plugin's managed token storage layer -->
-		<exclude name="WordPress.DB.DirectDatabaseQuery.DirectQuery"/>
-		<exclude name="WordPress.DB.DirectDatabaseQuery.NoCaching"/>
-
-		<!-- Suppress nonce recommendation warnings for admin settings handlers (handled differently) -->
-		<exclude name="WordPress.Security.NonceVerification.Recommended"/>
-
-		<!-- File comment exclusions from reference -->
-		<exclude name="Squiz.Commenting.FileComment.MissingPackageTag"/>
-		<exclude name="Squiz.Commenting.FileComment.SpacingAfterOpen"/>
-
-		<!-- Allow test files to use different naming conventions -->
-		<exclude name="WordPress.Files.FileName"/>
-	</rule>
-
-	<!-- Exclude vendor, node_modules, tests, and build directories -->
 	<exclude-pattern>*/vendor/*</exclude-pattern>
 	<exclude-pattern>*/vendor-prefixed/*</exclude-pattern>
+	<exclude-pattern>*/vendor-dev/*</exclude-pattern>
 	<exclude-pattern>*/node_modules/*</exclude-pattern>
 	<exclude-pattern>*/tests/*</exclude-pattern>
 	<exclude-pattern>*/build/*</exclude-pattern>
+	<exclude-pattern>*/assets/swagger-ui/*</exclude-pattern>
 	<exclude-pattern>wp-plugins-cache/*</exclude-pattern>
 	<exclude-pattern>wp-plugins-extracted/*</exclude-pattern>
 	<exclude-pattern>svn-checkout/*</exclude-pattern>
 
-	<!-- Check PHP files -->
 	<arg name="extensions" value="php"/>
-
-	<!-- WordPress and PHP version configuration -->
-	<config name="minimum_supported_wp_version" value="5.0"/>
-	<config name="testVersion" value="8.2-"/>
-
-	<!-- Show progress -->
+	<arg name="colors"/>
 	<arg value="ps"/>
 
-	<!-- Use colors -->
-	<arg name="colors"/>
+	<config name="minimum_supported_wp_version" value="6.2"/>
+	<config name="testVersion" value="8.2-"/>
+
+	<rule ref="WordPress"/>
+	<rule ref="WordPress.Security"/>
+	<rule ref="WordPress.DB.PreparedSQL"/>
+	<rule ref="PHPCompatibilityWP"/>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="jmjap"/>
+				<element value="JMJAP"/>
+				<element value="JuanMa_JWT"/>
+				<element value="JM_JWTAuthPro"/>
+				<element value="juanma_jwt_auth_pro"/>
+				<element value="JuanmaJwtAuthPro"/>
+				<element value="wp_auth_jwt"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="juanma-jwt-auth-pro"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- JWT (RFC 7515) uses base64url. Debug logging stays behind WP_DEBUG ignores. -->
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode">
+		<exclude-pattern>*/plugin/juanma-jwt-auth-pro/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode">
+		<exclude-pattern>*/plugin/juanma-jwt-auth-pro/*</exclude-pattern>
+	</rule>
+
+	<!-- REST callbacks and toolkit filters keep unused signature parameters. -->
+	<rule ref="Generic.CodeAnalysis.UnusedFunctionParameter.Found">
+		<exclude-pattern>*/plugin/juanma-jwt-auth-pro/*</exclude-pattern>
+	</rule>
+	<rule ref="Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed">
+		<exclude-pattern>*/plugin/juanma-jwt-auth-pro/*</exclude-pattern>
+	</rule>
+
+	<rule ref="Squiz.Commenting.FileComment.MissingPackageTag">
+		<exclude-pattern>*/bin/*</exclude-pattern>
+	</rule>
+	<rule ref="Squiz.Commenting.FileComment.SpacingAfterOpen">
+		<exclude-pattern>*/plugin/juanma-jwt-auth-pro/*</exclude-pattern>
+	</rule>
+
+	<!-- Existing class-*.php names do not match every class declared in the file. -->
+	<rule ref="WordPress.Files.FileName">
+		<exclude-pattern>*/plugin/juanma-jwt-auth-pro/*</exclude-pattern>
+		<exclude-pattern>*/bin/*</exclude-pattern>
+		<exclude-pattern>*/mu-plugins/*</exclude-pattern>
+	</rule>
+
+	<!-- CLI scripts are not WordPress runtime code. Keep security sniffs, skip WP filesystem wrappers. -->
+	<rule ref="WordPress.WP.AlternativeFunctions">
+		<exclude-pattern>*/bin/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<exclude-pattern>*/bin/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.Security.EscapeOutput">
+		<exclude-pattern>*/bin/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions">
+		<exclude-pattern>*/bin/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.WP.GlobalVariablesOverride">
+		<exclude-pattern>*/bin/*</exclude-pattern>
+	</rule>
+	<rule ref="Generic.Commenting.DocComment">
+		<exclude-pattern>*/bin/*</exclude-pattern>
+	</rule>
+	<rule ref="Squiz.Commenting.FunctionComment">
+		<exclude-pattern>*/bin/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.PHP.YodaConditions">
+		<exclude-pattern>*/bin/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.NamingConventions.ValidVariableName">
+		<exclude-pattern>*/bin/*</exclude-pattern>
+	</rule>
+	<rule ref="Universal.NamingConventions.NoReservedKeywordParameterNames">
+		<exclude-pattern>*/bin/*</exclude-pattern>
+	</rule>
 </ruleset>
