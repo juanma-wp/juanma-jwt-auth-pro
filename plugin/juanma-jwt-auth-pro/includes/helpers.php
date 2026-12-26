@@ -230,6 +230,7 @@ function wp_auth_jwt_set_cookie(
 
 	// Debug log the cookie configuration. There is no JWT_AUTH_DEBUG constant.
 	if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+		// phpcs:disable WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Cookie debug is gated by WP_DEBUG and does not log the token value.
 		error_log( 'JWT Cookie Debug - Setting cookie: ' . $name );
 		error_log( 'JWT Cookie Debug - Path: ' . $path );
 		error_log( 'JWT Cookie Debug - Secure: ' . ( $secure ? 'true' : 'false' ) );
@@ -238,6 +239,7 @@ function wp_auth_jwt_set_cookie(
 		if ( ! empty( $config['developer_hint'] ) ) {
 			error_log( 'JWT Cookie Debug - Hint: ' . $config['developer_hint'] );
 		}
+		// phpcs:enable WordPress.PHP.DevelopmentFunctions.error_log_error_log
 	}
 
 	// Delegate to Cookie class which handles CLI detection and PHP version compatibility.
@@ -255,6 +257,7 @@ function wp_auth_jwt_set_cookie(
 	);
 
 	if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Cookie debug is gated by WP_DEBUG and does not log the token value.
 		error_log( 'JWT Cookie Debug - Set result: ' . ( $result ? 'success' : 'failed' ) );
 	}
 	return $result;

@@ -79,7 +79,7 @@ class JMJAP_Email_Otp_Wpdb extends wpdb {
 	public function prepare( $sql, ...$args ) {
 		$index = 0;
 		$ready = preg_replace_callback(
-			'/%(?:%|d|f|s)/',
+			'/%(?:%|d|f|s|i)/',
 			function ( $match ) use ( &$args, &$index ) {
 				if ( '%%' === $match[0] ) {
 					return '%';
@@ -94,6 +94,9 @@ class JMJAP_Email_Otp_Wpdb extends wpdb {
 				}
 				if ( '%f' === $match[0] ) {
 					return (string) (float) $value;
+				}
+				if ( '%i' === $match[0] ) {
+					return '`' . str_replace( '`', '', (string) $value ) . '`';
 				}
 				return "'" . addslashes( (string) $value ) . "'";
 			},

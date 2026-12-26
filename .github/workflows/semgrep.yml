@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   semgrep:
-    name: Semgrep (informational findings)
+    name: Semgrep
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container:
@@ -26,12 +26,11 @@ jobs:
           persist-credentials: false
       - name: Test security rules
         run: semgrep --test --config .semgrep/security.yml .semgrep/security.php --metrics=off --disable-version-check
-      # No --error: findings are advisory; scanner/configuration errors still fail.
       - name: Scan plugin code
         run: >-
           semgrep scan --config .semgrep/security.yml
-          --metrics=off --disable-version-check --strict
-          --exclude '**/vendor/**' --exclude '**/vendor-dev/**'
+          --metrics=off --disable-version-check --strict --error
+          --exclude '**/vendor/**' --exclude '**/vendor-dev/**' --exclude '**/vendor-prefixed/**'
           --text --json-output=semgrep-results.json
           plugin/ mu-plugins/
       - name: Save security report

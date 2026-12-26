@@ -62,7 +62,7 @@ foreach ( $files as $file ) {
 	if ( ! $file->isFile() || '.php' !== substr( $file->getFilename(), -4 ) ) {
 		continue;
 	}
-	$path = $file->getPathname();
+	$path   = $file->getPathname();
 	$output = array();
 	$code   = 0;
 	exec( 'php -l ' . escapeshellarg( $path ) . ' 2>&1', $output, $code );
@@ -81,7 +81,7 @@ if ( 0 === $checked ) {
 }
 
 if ( $failed ) {
-	fwrite( STDERR, 'php -l failed for ' . count( $failed ) . " file(s) on PHP " . PHP_VERSION . ":\n\n" . implode( "\n\n", $failed ) . "\n" );
+	fwrite( STDERR, 'php -l failed for ' . count( $failed ) . ' file(s) on PHP ' . PHP_VERSION . ":\n\n" . implode( "\n\n", $failed ) . "\n" );
 	exit( 1 );
 }
 

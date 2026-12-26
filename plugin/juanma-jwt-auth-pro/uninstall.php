@@ -20,13 +20,13 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 global $wpdb;
 
 // Delete all refresh tokens from database table.
-$jmjap_table_name = $wpdb->prefix . 'jwt_refresh_tokens';
+$juanma_jwt_auth_pro_table_name = $wpdb->prefix . 'jwt_refresh_tokens';
 
 // Validate table name contains only safe characters (alphanumeric + underscore).
-if ( preg_match( '/^[a-zA-Z0-9_]+$/', $jmjap_table_name ) ) {
+if ( preg_match( '/^[a-zA-Z0-9_]+$/', $juanma_jwt_auth_pro_table_name ) ) {
 	// Drop the refresh tokens table.
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.NotPrepared
-	$wpdb->query( 'DROP TABLE IF EXISTS `' . esc_sql( $jmjap_table_name ) . '`' );
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange -- Custom refresh-token table.
+	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $juanma_jwt_auth_pro_table_name ) );
 }
 
 // Delete all WordPress options created by the plugin.
@@ -53,29 +53,29 @@ $wpdb->delete(
 	array( '%s' )
 );
 
-$jmjap_passkey_tables = array(
+$juanma_jwt_auth_pro_passkey_tables = array(
 	$wpdb->prefix . 'jmjap_passkeys',
 	$wpdb->prefix . 'jmjap_passkey_challenges',
 	$wpdb->prefix . 'jmjap_passkey_limits',
 );
-foreach ( $jmjap_passkey_tables as $jmjap_passkey_table ) {
-	if ( preg_match( '/^[a-zA-Z0-9_]+$/', $jmjap_passkey_table ) ) {
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.NotPrepared
-		$wpdb->query( 'DROP TABLE IF EXISTS `' . esc_sql( $jmjap_passkey_table ) . '`' );
+foreach ( $juanma_jwt_auth_pro_passkey_tables as $juanma_jwt_auth_pro_passkey_table ) {
+	if ( preg_match( '/^[a-zA-Z0-9_]+$/', $juanma_jwt_auth_pro_passkey_table ) ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange -- Custom passkey tables.
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $juanma_jwt_auth_pro_passkey_table ) );
 	}
 }
 
 delete_option( 'jmjap_passkeys_schema' );
 delete_option( 'jmjap_email_otp_schema' );
 
-$jmjap_email_otp_tables = array(
+$juanma_jwt_auth_pro_email_otp_tables = array(
 	$wpdb->prefix . 'jmjap_email_otps',
 	$wpdb->prefix . 'jmjap_email_otp_limits',
 );
-foreach ( $jmjap_email_otp_tables as $jmjap_email_otp_table ) {
-	if ( preg_match( '/^[a-zA-Z0-9_]+$/', $jmjap_email_otp_table ) ) {
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.NotPrepared
-		$wpdb->query( 'DROP TABLE IF EXISTS `' . esc_sql( $jmjap_email_otp_table ) . '`' );
+foreach ( $juanma_jwt_auth_pro_email_otp_tables as $juanma_jwt_auth_pro_email_otp_table ) {
+	if ( preg_match( '/^[a-zA-Z0-9_]+$/', $juanma_jwt_auth_pro_email_otp_table ) ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange -- Custom email OTP tables.
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $juanma_jwt_auth_pro_email_otp_table ) );
 	}
 }
 

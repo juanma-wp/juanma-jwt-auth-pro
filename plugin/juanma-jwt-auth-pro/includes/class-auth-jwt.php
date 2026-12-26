@@ -97,7 +97,7 @@ class JuanMa_JWT_Auth_Pro {
 			array(
 				'methods'             => array( 'POST', 'OPTIONS' ),
 				'callback'            => array( $this, 'issue_token' ),
-				'permission_callback' => '__return_true',
+				'permission_callback' => array( $this, 'permission_public_auth' ),
 				'args'                => array(
 					'username' => array(
 						'required'          => true,
@@ -118,7 +118,7 @@ class JuanMa_JWT_Auth_Pro {
 			array(
 				'methods'             => array( 'POST', 'OPTIONS' ),
 				'callback'            => array( $this, 'refresh_access_token' ),
-				'permission_callback' => '__return_true',
+				'permission_callback' => array( $this, 'permission_public_auth' ),
 			)
 		);
 
@@ -128,7 +128,7 @@ class JuanMa_JWT_Auth_Pro {
 			array(
 				'methods'             => array( 'POST', 'OPTIONS' ),
 				'callback'            => array( $this, 'logout' ),
-				'permission_callback' => '__return_true',
+				'permission_callback' => array( $this, 'permission_public_auth' ),
 			)
 		);
 
@@ -138,7 +138,7 @@ class JuanMa_JWT_Auth_Pro {
 			array(
 				'methods'             => array( 'GET' ),
 				'callback'            => array( $this, 'verify_token' ),
-				'permission_callback' => '__return_true',
+				'permission_callback' => array( $this, 'permission_public_auth' ),
 			)
 		);
 
@@ -146,6 +146,18 @@ class JuanMa_JWT_Auth_Pro {
 			require_once __DIR__ . '/class-jwt-sessions.php';
 		}
 		JuanMa_JWT_Sessions::register_routes( $this );
+	}
+
+	/**
+	 * Public auth routes validate credentials in the callback, not here.
+	 *
+	 * Login, refresh, logout, and verify are unauthenticated REST entry points
+	 * by design. See AGENTS.md.
+	 *
+	 * @return true
+	 */
+	public function permission_public_auth(): bool {
+		return true;
 	}
 
 	/**
@@ -162,6 +174,7 @@ class JuanMa_JWT_Auth_Pro {
 
 		if ( empty( $secret ) ) {
 			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Gated by WP_DEBUG. The secret is not logged.
 				error_log( 'JWT Auth: Secret not configured. Please set JMJAP_SECRET constant or configure in settings.' );
 			}
 			throw new \Exception( 'JWT secret not configured' );
@@ -569,6 +582,7 @@ class JuanMa_JWT_Auth_Pro {
 	public function store_refresh_token( int $user_id, string $refresh_token, int $expires_at, array $metadata = array() ): bool {
 		if ( ! $this->refresh_token_manager ) {
 			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Gated by WP_DEBUG. Tokens are not logged.
 				error_log( 'JWT Auth: Cannot store refresh token - RefreshTokenManager not initialized' );
 			}
 			return false;
@@ -663,6 +677,7 @@ class JuanMa_JWT_Auth_Pro {
 	private function rotate_refresh_token( string $old_refresh_token, string $new_refresh_token, int $user_id, int $expires_at, array $metadata = array() ): bool {
 		if ( ! $this->refresh_token_manager ) {
 			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Gated by WP_DEBUG. Tokens are not logged.
 				error_log( 'JWT Auth: Cannot rotate refresh token - RefreshTokenManager not initialized' );
 			}
 			return false;
@@ -686,6 +701,7 @@ class JuanMa_JWT_Auth_Pro {
 	public function revoke_refresh_token( string $refresh_token ): bool {
 		if ( ! $this->refresh_token_manager ) {
 			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Gated by WP_DEBUG. Tokens are not logged.
 				error_log( 'JWT Auth: Cannot revoke refresh token - RefreshTokenManager not initialized' );
 			}
 			return false;
@@ -716,6 +732,7 @@ class JuanMa_JWT_Auth_Pro {
 	public function revoke_user_token( int $user_id, int $token_id ): bool {
 		if ( ! $this->refresh_token_manager ) {
 			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Gated by WP_DEBUG. Tokens are not logged.
 				error_log( 'JWT Auth: Cannot revoke user token - RefreshTokenManager not initialized' );
 			}
 			return false;
@@ -793,11 +810,12 @@ class JuanMa_JWT_Auth_Pro {
 		}
 
 		$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-		$rows         = $wpdb->get_results(
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom refresh-token table.
+		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table is allowlisted. Placeholders match $ids.
-				"SELECT id, auth_method, passkey_id FROM `{$table}` WHERE id IN ({$placeholders})",
-				$ids
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.NotPrepared -- IN list is only %d placeholders matching $ids.
+				'SELECT id, auth_method, passkey_id FROM %i WHERE id IN (' . $placeholders . ')',
+				array_merge( array( $table ), $ids )
 			),
 			ARRAY_A
 		);
